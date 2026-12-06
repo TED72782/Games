@@ -216,8 +216,10 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
         <button type="button" data-speed="16" aria-pressed="false">16×</button>
         <button type="button" data-speed="60" aria-pressed="false">60×</button>
       </div>
+      <button class="btn" id="rewindBtn" type="button" title="Go back one minute. Hold to keep going back.">Rewind 1 min</button>
       <button class="btn" id="skipBtn" type="button" title="Run ahead to the start of the next activity without you teaching">Skip to next activity</button>
       <button class="btn" id="endBtn" type="button">End and debrief</button>
+      <button class="btn" id="resetBtn" type="button" title="Start this day again from the morning, with the same class">Restart day</button>
       <button class="btn" id="nextBtn" type="button">Next day</button>
       <button class="btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="extra">More</button>
       <div class="extra" id="extra">
@@ -297,6 +299,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
     <ul>
       <li>Press <b>Start session</b>. Press it again, or Space, to pause. You can make moves while paused.</li>
       <li><b>1×, 4×, 16×, 60×</b> set the speed. One simulated second is one real second of school, shown five times faster at 1×: a whole day takes about 78 minutes at 1×, 20 minutes at 4×, 5 minutes at 16× and just over a minute at 60×. Slow down when something needs you.</li>
+      <li><b>Rewind 1 min</b> goes back one minute so you can try the same moment a different way. Hold it to keep going back. <b>Restart day</b> starts the same day again from the morning.</li>
       <li><b>Skip to next activity</b> runs ahead to the next item on the schedule without you teaching. Whatever happens in between still happens.</li>
       <li>On-task time and missed instruction are counted only during lessons, not during arrival, recess, lunch or dismissal. Recess and lunch let students recover from fatigue, and they are loud and unstructured, which is hard for some.</li>
       <li>After a full outburst a student is worn out for an hour or so and is unlikely to peak again soon.</li>

@@ -810,7 +810,49 @@ $('schedule').innerHTML = '<div class="sched-top"><b id="schedNow"></b><span id=
       if (s.setting) sim.note('obs', s.id, s.name + ' this morning: ' + s.setting.clue + '.', s.setting.good ? 'good' : 'ok', s.setting.good ? '' : 'Something happened before school. An early, quiet check-in can take the edge off a hard start.'); });
     running = false; debriefShown = false; feedLen = -1; cardKey = ''; swapMode = false; acc = 0;
     $('swapBtn').setAttribute('aria-pressed', 'false');
+    snaps.length = 0; keep();
     updatePlay(); renderAll(true);
+  }
+
+  // ---------- rewind and restart ----------
+  // A copy of the classroom is kept for every simulated minute. Rewinding puts
+  // a copy back, so the same minute can be taught again a different way.
+  const snaps = [];
+  function keep() {
+    const h = sim.history; sim.history = [];
+    const c = sim.clone(); sim.history = h;
+    snaps.push({ t: sim.t, sim: c, hist: h.length, abc: sim.abc.length, last: sim.log[sim.log.length - 1] || null, log: snaps.length ? null : sim.log.slice() });
+  }
+  function tick() { sim.step(); if (sim.t % 60 === 0 && sim.t > snaps[snaps.length - 1].t) keep(); }
+  function restore(i) {
+    const sn = snaps[i], cur = sim; snaps.length = i + 1;
+    sim = sn.sim.clone();
+    sim.history = cur.history.slice(0, sn.hist); sim.abc = cur.abc.slice(0, sn.abc);
+    if (sn.log) sim.log = sn.log.slice();
+    else { const k = cur.log.indexOf(sn.last); sim.log = k >= 0 ? cur.log.slice(0, k + 1) : cur.log.filter(e => e.t < sn.t); }
+    sim.learnSpeed = $('fastLearn').checked ? 1 : M.LEARN_SPEED;
+    document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open')); pops.length = 0;
+    running = false; debriefShown = false; feedLen = -1; cardKey = ''; swapMode = false; acc = 0;
+    $('swapBtn').setAttribute('aria-pressed', 'false');
+    buildMoves(); updatePlay(); renderAll(true);
+  }
+  function rewind() {
+    let i = snaps.length - 1;
+    while (i > 0 && snaps[i].t > sim.t - 20) i--;      // at least 20 seconds back, to the minute before
+    restore(i);
+  }
+  {
+    const rb = $('rewindBtn'); let hold = 0, rpt = 0, held = false;
+    const stop = () => { clearTimeout(hold); clearInterval(rpt); };
+    rb.addEventListener('pointerdown', () => { held = false; stop(); hold = setTimeout(() => { held = true; rpt = setInterval(rewind, 110); }, 450); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => rb.addEventListener(ev, stop));
+    rb.addEventListener('click', () => { if (held) { held = false; return; } rewind(); });
+    const rs = $('resetBtn'); let armed = 0;
+    const disarm = () => { clearTimeout(armed); armed = 0; rs.textContent = 'Restart day'; };
+    rs.addEventListener('click', () => {
+      if (!armed && sim.t > 0) { rs.textContent = 'Tap again to restart'; armed = setTimeout(disarm, 3000); return; }
+      disarm(); restore(0);
+    });
   }
   $('fastLearn').addEventListener('change', e => { sim.learnSpeed = e.target.checked ? 1 : M.LEARN_SPEED; cardKey = ''; });
   function nextDay() { newSim(sim.exportLearning(), sim.day + 1); }
@@ -916,7 +958,7 @@ $('schedule').innerHTML = '<div class="sched-top"><b id="schedNow"></b><span id=
   $('skipBtn').addEventListener('click', () => {
     if (sim.done) return;
     const from = sim.segI; let n = 0;
-    while (!sim.done && sim.segI === from && n++ < 3000) sim.step();
+    while (!sim.done && sim.segI === from && n++ < 3000) tick();
     sim.learnEvents.length = 0; feedLen = -1; cardKey = ''; updatePlay(); renderAll(true);
   });
   const openGrids = () => { running = false; updatePlay(); $('grids').classList.add('open'); };
@@ -946,7 +988,7 @@ $('schedule').innerHTML = '<div class="sched-top"><b id="schedNow"></b><span id=
     if (running && !sim.done) {
       acc += Math.min(0.25, (now - last) / 1000) * TICKS_PER_SEC * speed;
       let n = 0;
-      while (acc >= 1 && n < 400 && !sim.done) { sim.step(); acc -= 1; n++; }
+      while (acc >= 1 && n < 400 && !sim.done) { tick(); acc -= 1; n++; }
       while (sim.learnEvents.length) {
         const ev = sim.learnEvents.shift(), p = seatPx(ev.sid);
         pops.push({ x: p.x, y: p.y - 96 - 18 * pops.filter(q => q.dur && Math.abs(q.y - (p.y - 96)) < 60).length, t0: now, dur: 3200, star: ev.gained && ev.good, color: ev.gained === ev.good ? '--good' : '--warn',
