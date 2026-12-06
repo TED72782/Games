@@ -31,6 +31,10 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pct = v => Math.round(v * 100) + '%';
 
+  // On a narrow screen the canvas is shown much smaller than it is drawn, so
+  // text drawn in it is scaled up to stay readable.
+  let TS = 1, chartW = 860;
+  const fs = n => Math.round(n * TS);
   function fitCanvas(c, w, h) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     c.width = w * dpr; c.height = h * dpr;
@@ -163,7 +167,7 @@
     { const p = P.quiet; c.fillStyle = col['--wood']; rr(c, p.x - p.w / 2 - 4, p.y - 40, 20, 70, 6); c.fill(); c.stroke();
       c.fillStyle = col['--leaf']; dot(c, p.x - p.w / 2 + 8, p.y - 66, 40); c.fill(); c.stroke(); dot(c, p.x - p.w / 2 + 50, p.y - 78, 30); c.fill(); c.stroke();
       c.fillStyle = col['--wood']; rr(c, p.x - p.w / 2 + 30, p.y + 22, p.w - 40, 12, 5); c.fill(); c.stroke(); }
-    c.font = '700 12px "Atkinson Hyperlegible", sans-serif'; c.fillStyle = col['--ink'];
+    c.font = '700 ' + Math.round(12 * Math.min(TS, 1.45)) + 'px "Atkinson Hyperlegible", sans-serif'; c.fillStyle = col['--ink'];
     for (const z in P) { const n = M.ZONES[z].name; c.fillText(n.charAt(0).toUpperCase() + n.slice(1), P[z].x, P[z].y + (z === 'ball' ? 86 : M.ZONES[z].y < 0 ? -98 : 90)); }
     c.fillStyle = col['--surface']; c.fillRect(0, 0, W, 52); c.fillStyle = ol; c.fillRect(0, 50, W, 4);
   }
@@ -186,18 +190,18 @@
     // back wall, whiteboard, door, timer
     c.fillStyle = col['--surface']; c.fillRect(0, 0, W, 52); c.fillStyle = ol; c.fillRect(0, 50, W, 4);
     c.lineWidth = 3; c.strokeStyle = ol; c.fillStyle = col['--desk']; rr(c, 170, 9, 440, 34, 7); c.fill(); c.stroke();
-    c.fillStyle = col['--ink']; c.font = '700 15px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = col['--ink']; c.font = '700 ' + fs(15) + 'px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(sim.t < sim.flags.moveUntil ? sim.activity().name : sim.label, 390, 27);
     if (scene !== 'playground') { c.fillStyle = col['--s-off']; rr(c, 14, 6, 46, 48, 5); c.fill(); c.stroke(); c.fillStyle = ol; dot(c, 50, 32, 3); c.fill(); }
     const warnOn = sim.t < sim.flags.warning;
     c.fillStyle = warnOn ? col['--accent'] : col['--desk']; rr(c, 628, 9, 118, 34, 17); c.fill(); c.stroke();
-    c.fillStyle = warnOn ? col['--accent-ink'] : col['--ink']; c.fillText(Math.max(1, Math.ceil((M.SCHEDULE[sim.segI][2] - sim.t) / 60)) + ' min left', 687, 27);
-    if (sim.flags.gbg) { c.fillStyle = col['--good']; rr(c, 72, 13, 86, 26, 13); c.fill(); c.stroke(); c.fillStyle = col['--surface']; c.font = '700 12px "Atkinson Hyperlegible", sans-serif'; c.fillText('team points', 115, 27); }
+    c.fillStyle = warnOn ? col['--accent-ink'] : col['--ink']; c.fillText(Math.max(1, Math.ceil((M.SCHEDULE[sim.segI][2] - sim.t) / 60)) + (TS > 1.2 ? ' min' : ' min left'), 687, 27);
+    if (sim.flags.gbg) { c.fillStyle = col['--good']; rr(c, 72, 13, 86, 26, 13); c.fill(); c.stroke(); c.fillStyle = col['--surface']; c.font = '700 ' + Math.round(12 * Math.min(TS, 1.45)) + 'px "Atkinson Hyperlegible", sans-serif'; c.fillText(TS > 1.2 ? 'points' : 'team points', 115, 27); }
     // calm space: rug and beanbag
     c.save(); c.globalAlpha = 0.22; c.fillStyle = col['--s-rec']; rr(c, 762, 120, 104, 440, 16); c.fill(); c.restore();
     c.setLineDash([8, 6]); c.strokeStyle = col['--s-rec']; rr(c, 762, 120, 104, 440, 16); c.stroke(); c.setLineDash([]);
     c.strokeStyle = ol; c.fillStyle = col['--s-rec']; c.beginPath(); c.ellipse(814, 528, 30, 20, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.fillStyle = col['--ink']; c.font = '700 12px "Atkinson Hyperlegible", sans-serif'; c.fillText(scene === 'cafeteria' ? 'quiet table' : scene === 'playground' ? 'quiet bench' : 'calm space', 814, 136);
+    c.fillStyle = col['--ink']; c.font = '700 ' + Math.round(12 * Math.min(TS, 1.45)) + 'px "Atkinson Hyperlegible", sans-serif'; c.fillText(scene === 'cafeteria' ? 'quiet table' : scene === 'playground' ? 'quiet bench' : 'calm space', 814, 136);
 
     if (scene === 'cafeteria' && !showGrids) {
       for (let row = 0; row < 2; row++) {
@@ -282,20 +286,20 @@
       if (sim.t < s.until.brk) badges.push(['break', '--s-rec']);
       if (sim.t < s.until.hp) badges.push(['sensory aid', '--s-rec']);
       { const md = s.mods.find(x => x.until > sim.t); if (md) badges.push([md.name.length > 16 ? md.name.slice(0, 15) + '…' : md.name, '--accent']); }
-      c.font = '700 11px "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'left';
+      const bs = Math.min(TS, 1.5); c.font = '700 ' + Math.round(11 * bs) + 'px "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'left';
       badges.slice(0, 2).forEach((b, i) => {
-        const w = c.measureText(b[0]).width + 14, bx = mid + 36 * sc, by = r.y - 44 * sc + i * 20 + (b[2] && !reduceMotion ? Math.sin(now / 150) * 2 : 0);
-        c.lineWidth = 2.5; c.strokeStyle = col['--outline']; c.fillStyle = col[b[1]]; rr(c, bx, by, w, 17, 8.5); c.fill(); c.stroke();
-        c.fillStyle = col['--surface']; c.fillText(b[0], bx + 7, by + 9);
+        const w = c.measureText(b[0]).width + 14, bx = mid + 36 * sc, by = r.y - 44 * sc + i * 20 * bs + (b[2] && !reduceMotion ? Math.sin(now / 150) * 2 : 0);
+        c.lineWidth = 2.5; c.strokeStyle = col['--outline']; c.fillStyle = col[b[1]]; rr(c, bx, by, w, 17 * bs, 8.5 * bs); c.fill(); c.stroke();
+        c.fillStyle = col['--surface']; c.fillText(b[0], bx + 7, by + 9 * bs);
       });
       c.textAlign = 'center';
     } else if (id === selected) {
       c.lineWidth = 3; c.strokeStyle = col['--accent']; c.setLineDash([9, 6]); rr(c, seat.x - TILE / 2 - 10, seat.y - TILE / 2 - 10, TILE + 20, TILE + 30, 15); c.stroke(); c.setLineDash([]);
     }
-    c.fillStyle = col['--ink']; c.font = '700 15px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif';
+    c.fillStyle = col['--ink']; c.font = '700 ' + fs(15) + 'px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif';
     c.fillText(s.name, seat.x, seat.y + TILE / 2 + 31);
-    c.fillStyle = col['--muted']; c.font = '12px "Atkinson Hyperlegible", sans-serif';
-    c.fillText(away ? 'at the office' : s.inCalm ? 'in calm space' : (s.phase === 'calm' && !sim.activity().inst ? (sim.actKey === 'lunch' ? 'At lunch' : sim.actKey === 'recess' ? 'At recess' : 'Calm') : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? ', off-task' : '')), seat.x, seat.y + TILE / 2 + 47);
+    c.fillStyle = col['--muted']; c.font = fs(12) + 'px "Atkinson Hyperlegible", sans-serif';
+    c.fillText(away ? 'at the office' : s.inCalm ? 'in calm space' : (s.phase === 'calm' && !sim.activity().inst ? (sim.actKey === 'lunch' ? 'At lunch' : sim.actKey === 'recess' ? 'At recess' : 'Calm') : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? (TS > 1.2 ? '' : ', off-task') : '')), seat.x, seat.y + TILE / 2 + 31 + fs(16));
   }
 
   // ---------- character mode: behaviour instead of grids ----------
@@ -564,24 +568,24 @@
       if (sim.t < s.until.brk) badges.push(['break', '--s-rec']);
       if (sim.t < s.until.hp) badges.push(['sensory aid', '--s-rec']);
       { const md = s.mods.find(x => x.until > sim.t); if (md) badges.push([md.name.length > 16 ? md.name.slice(0, 15) + '…' : md.name, '--accent']); }
-      c.font = '700 11px "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
+      const bs = Math.min(TS, 1.5); c.font = '700 ' + Math.round(11 * bs) + 'px "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
       badges.slice(0, 2).forEach((b, i) => {
-        const w = c.measureText(b[0]).width + 14, x = bx - 62, y = by - 70 + i * 20 + (b[2] && !reduceMotion ? Math.sin(now / 150) * 2 : 0);
-        c.lineWidth = 2.5; c.strokeStyle = col['--outline']; c.fillStyle = col[b[1]]; rr(c, x, y, w, 17, 8.5); c.fill(); c.stroke();
-        c.fillStyle = col['--surface']; c.fillText(b[0], x + 7, y + 9);
+        const w = c.measureText(b[0]).width + 14, x = bx - 62, y = by - 70 - (bs - 1) * 20 + i * 20 * bs + (b[2] && !reduceMotion ? Math.sin(now / 150) * 2 : 0);
+        c.lineWidth = 2.5; c.strokeStyle = col['--outline']; c.fillStyle = col[b[1]]; rr(c, x, y, w, 17 * bs, 8.5 * bs); c.fill(); c.stroke();
+        c.fillStyle = col['--surface']; c.fillText(b[0], x + 7, y + 9 * bs);
       });
-      if (s.inCalm) { c.textAlign = 'center'; c.fillStyle = col['--ink']; c.font = '700 12px "Atkinson Hyperlegible", sans-serif'; c.fillText(s.name, bx, by + 60); }
+      if (s.inCalm) { c.textAlign = 'center'; c.fillStyle = col['--ink']; c.font = '700 ' + Math.round(12 * Math.min(TS, 1.45)) + 'px "Atkinson Hyperlegible", sans-serif'; c.fillText(s.name, bx, by + 60); }
     }
     if (id === selected) {
       c.lineWidth = 3; c.strokeStyle = col['--accent']; c.setLineDash([9, 6]); c.lineDashOffset = reduceMotion ? 0 : -now / 60;
       rr(c, seat.x - (inRoom ? 64 : 52), seat.y - 80, inRoom ? 128 : 104, 146 + lo * 0.6, 16); c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
     }
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = col['--ink']; c.font = '700 15px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif';
+    c.fillStyle = col['--ink']; c.font = '700 ' + fs(15) + 'px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif';
     if (!inRoom && (away || s.inCalm)) c.globalAlpha = 0.5;
     c.fillText(s.name, seat.x, seat.y + TILE / 2 + 31 + lo);
-    c.fillStyle = col['--muted']; c.font = '12px "Atkinson Hyperlegible", sans-serif';
-    c.fillText(away ? 'at the office' : s.inCalm ? (inRoom ? 'in calm space' : 'at the quiet spot') : (s.phase === 'calm' && !sim.activity().inst ? (sim.actKey === 'lunch' ? 'At lunch' : sim.actKey === 'recess' ? 'At recess' : 'Calm') : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? ', off-task' : '')), seat.x, seat.y + TILE / 2 + 47 + lo); c.globalAlpha = 1;
+    c.fillStyle = col['--muted']; c.font = fs(12) + 'px "Atkinson Hyperlegible", sans-serif';
+    c.fillText(away ? 'at the office' : s.inCalm ? (inRoom ? 'in calm space' : 'at the quiet spot') : (s.phase === 'calm' && !sim.activity().inst ? (TS > 1.2 && !inRoom ? '' : sim.actKey === 'lunch' ? 'At lunch' : sim.actKey === 'recess' ? 'At recess' : 'Calm') : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? (TS > 1.2 ? '' : ', off-task') : '')), seat.x, seat.y + TILE / 2 + 31 + lo + fs(16)); c.globalAlpha = 1;
   }
 
   // Drag a student to the calm space, or back out of it.
@@ -594,7 +598,7 @@
     if (toCalm) {
       c.globalAlpha = over ? 0.4 : 0.2; c.fillStyle = colors['--s-rec']; rr(c, 762, 120, 104, 440, 16); c.fill();
       c.globalAlpha = 1; c.lineWidth = over ? 5 : 3; c.strokeStyle = colors['--s-rec']; rr(c, 762, 120, 104, 440, 16); c.stroke();
-      c.fillStyle = colors['--ink']; c.font = '700 13px "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = colors['--ink']; c.font = '700 ' + Math.round(13 * Math.min(TS, 1.4)) + 'px "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(over ? 'let go' : 'drop here', 814, 156);
       if (sim.scene() === 'playground') {
         const hz = zoneAt(drag.x, drag.y);
@@ -614,7 +618,7 @@
       const p = pops[i], a = (now - p.t0) / (p.dur || 1500);
       if (a >= 1) { pops.splice(i, 1); continue; }
       c.save(); c.globalAlpha = a < 0.7 ? 1 : (1 - a) / 0.3; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '700 15px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif';
+      c.font = '700 ' + fs(15) + 'px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif';
       const y = p.y - (reduceMotion ? 20 : a * 34);
       const tw = c.measureText(p.text).width / 2 + 8, x = Math.max(tw, Math.min(W - tw, p.x));
       c.lineWidth = 5; c.strokeStyle = colors['--surface']; c.strokeText(p.text, x, y);
@@ -626,7 +630,7 @@
 
   // ---------- chart ----------
   function drawChart() {
-    const c = cctx, w = 860, h = 110, col = colors, L = 34, R = 6, T = 8, B = 18;
+    const c = cctx, w = chartW, h = 110, col = colors, L = 34, R = 6, T = 8, B = 18;
     c.clearRect(0, 0, w, h);
     const pw = w - L - R, ph = h - T - B, X = t => L + pw * t / M.SESSION_LEN, Y = v => T + ph * (1 - v);
     c.font = '11px "Atkinson Hyperlegible", sans-serif'; c.textBaseline = 'middle';
@@ -634,7 +638,7 @@
     c.strokeStyle = col['--line']; c.lineWidth = 1; c.fillStyle = col['--muted']; c.textAlign = 'right';
     [0, 0.5, 1].forEach(v => { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(w - R, Y(v)); c.stroke(); c.fillText(pct(v), L - 5, Y(v)); });
     c.textAlign = 'center';
-    for (let hr = 9; hr <= 15; hr++) { const tt = hr * 3600 - M.DAY_START; c.fillText(M.clock(tt), Math.min(w - 16, Math.max(L + 14, X(tt))), h - 7); }
+    for (let hr = 9; hr <= 15; hr += (w < 600 ? 2 : 1)) { const tt = hr * 3600 - M.DAY_START; c.fillText(M.clock(tt), Math.min(w - 16, Math.max(L + 14, X(tt))), h - 7); }
     const hist = sim.history; if (hist.length < 2) return;
     // One point per simulated minute; gaps where the class is not in instruction.
     const step = 60; c.strokeStyle = col['--s-eng']; c.lineWidth = 2;
@@ -917,6 +921,7 @@ $('schedule').innerHTML = '<div class="sched-top"><b id="schedNow"></b><span id=
   });
   const openGrids = () => { running = false; updatePlay(); $('grids').classList.add('open'); };
   $('gridsBtn').addEventListener('click', openGrids);
+  $('moreBtn').addEventListener('click', () => { const o = $('extra').classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', o); $('moreBtn').textContent = o ? 'Less' : 'More'; });
   $('helpBtn').addEventListener('click', () => { running = false; updatePlay(); $('help').classList.add('open'); });
   $('legend').addEventListener('click', e => { if (e.target.closest('[data-grids]')) openGrids(); });
   $('aboutBtn').addEventListener('click', () => { running = false; updatePlay(); $('about').classList.add('open'); });
@@ -955,7 +960,18 @@ $('schedule').innerHTML = '<div class="sched-top"><b id="schedNow"></b><span id=
     requestAnimationFrame(frame);
   }
 
-  fitCanvas(room, W, H); fitCanvas(chart, 860, 110);
+  fitCanvas(room, W, H);
+  function fitText() {
+    const cw = room.clientWidth || W;
+    TS = Math.max(1, Math.min(1.7, 620 / cw));
+    const nw = cw < 560 ? 430 : 860;
+    if (nw !== chartW || !fitText.done) { chartW = nw; fitCanvas(chart, chartW, 110); fitText.done = true; }
+    const lg = $('legend'), wide = !window.matchMedia('(max-width: 620px)').matches;
+    const home = wide ? $('schedule') : $('chart');
+    if (lg.previousElementSibling !== home) home.after(lg);
+    lg.classList.toggle('moved', !wide);
+  }
+  fitText(); window.addEventListener('resize', () => { fitText(); drawChart(); });
   readColors(); buildMoves(); newSim();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderAll(true));
   requestAnimationFrame(frame);

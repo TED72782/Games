@@ -59,8 +59,8 @@ header.bar h1 { font-size: 24px; letter-spacing: -0.01em; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); cursor: pointer; }
 
+#moreBtn { display: none; } .extra { display: contents; }
 main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 14px; align-items: start; }
-@media (max-width: 980px) { main { grid-template-columns: minmax(0, 1fr); } }
 .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .panel h2 { font-size: 15px; margin-bottom: 8px; }
@@ -171,6 +171,36 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
 th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
 .yes { color: var(--good); font-weight: 700; } .no { color: var(--warn); font-weight: 700; }
 .note { font-size: 13px; color: var(--muted); }
+@media (max-width: 980px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  /* One column: the moves and the student card come straight after the classroom. */
+  .col { display: contents; }
+  .p-stage { order: 1; } .p-moves { order: 2; } .p-card { order: 3; } .p-meas { order: 4; } .p-log { order: 5; }
+}
+@media (max-width: 620px) {
+  body { font-size: 14px; }
+  .wrap { padding: 8px 8px 20px; gap: 8px; }
+  header.bar { gap: 6px 12px; } header.bar h1 { font-size: 19px; }
+  .clock { font-size: 16px; } .clock small { font-size: 13px; }
+  .controls { margin-left: 0; width: 100%; gap: 6px; }
+  .controls .btn, .seg button { padding: 6px 9px; min-height: 38px; }
+  #play { flex: 1 1 auto; }
+  #moreBtn { display: inline-block; }
+  .extra { display: none; width: 100%; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding-top: 2px; }
+  .extra.open { display: flex; }
+  .extra label.check { min-height: 32px; flex: 1 1 40%; }
+  .panel { padding: 10px 11px; border-radius: 10px; }
+  .p-stage { padding: 0; }
+  .legend.moved { padding: 8px 0 0; border-top: 0; font-size: 12px; }
+  .feed { max-height: 280px; overflow-y: auto; }
+  .moves .btn, #moves .btn { min-height: 40px; }
+  .overlay { padding: 8px 6px; } .sheet { padding: 14px 13px; }
+  .sheet table { display: block; overflow-x: auto; max-width: 100%; }
+}
+/* Tall phone: the classroom stays in view while you scroll to the moves. */
+@media (max-width: 620px) and (min-height: 640px) {
+  .p-stage { position: sticky; top: 0; z-index: 5; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14); }
+}
 </style>
 </head>
 <body>
@@ -186,29 +216,32 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
         <button type="button" data-speed="16" aria-pressed="false">16×</button>
         <button type="button" data-speed="60" aria-pressed="false">60×</button>
       </div>
+      <button class="btn" id="skipBtn" type="button" title="Run ahead to the start of the next activity without you teaching">Skip to next activity</button>
+      <button class="btn" id="endBtn" type="button">End and debrief</button>
+      <button class="btn" id="nextBtn" type="button">Next day</button>
+      <button class="btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="extra">More</button>
+      <div class="extra" id="extra">
       <label class="check"><input type="checkbox" id="coachOn" checked> Coach notes</label>
       <label class="check"><input type="checkbox" id="showFn"> Show functions</label>
       <label class="check"><input type="checkbox" id="gridsOn"> Show grids</label>
       <label class="check" title="Off: behaviors change at a realistic pace, over weeks of school days. On: a behavior can change within a single lesson, for demonstration."><input type="checkbox" id="fastLearn"> Fast learning</label>
-      <button class="btn" id="skipBtn" type="button" title="Run ahead to the start of the next activity without you teaching">Skip to next activity</button>
-      <button class="btn" id="endBtn" type="button">End and debrief</button>
-      <button class="btn" id="nextBtn" type="button">Next day</button>
       <button class="btn" id="newBtn" type="button">New class</button>
       <button class="btn" id="helpBtn" type="button">Instructions</button>
       <button class="btn" id="gridsBtn" type="button">Reading the grids</button>
       <button class="btn" id="labBtn" type="button">Intervention lab</button>
       <button class="btn" id="aboutBtn" type="button">Research basis</button>
+      </div>
     </div>
   </header>
 
   <main>
     <div class="col">
-      <section class="panel stage" aria-label="Classroom">
+      <section class="panel stage p-stage" aria-label="Classroom">
         <canvas id="room" width="880" height="600" tabindex="0" aria-label="Animated classroom. Each student acts out their current state. Click a student to select, click the floor to move the teacher."></canvas>
         <div class="schedule" id="schedule"></div>
         <div class="legend" id="legend"></div>
       </section>
-      <section class="panel" aria-label="Class measures">
+      <section class="panel p-meas" aria-label="Class measures">
         <div class="meters">
           <div class="meter"><b id="mOn">0%</b><span>class on-task now</span></div>
           <div class="meter"><b id="mAvg">0%</b><span>session average</span></div>
@@ -219,15 +252,15 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
         </div>
         <canvas id="chart" width="860" height="110" aria-label="Class on-task percentage over the session"></canvas>
       </section>
-      <section class="panel">
+      <section class="panel p-log">
         <h2>Observation log</h2>
         <ul class="feed" id="feed"></ul>
       </section>
     </div>
 
     <div class="col">
-      <section class="panel" id="card" aria-live="off"></section>
-      <section class="panel">
+      <section class="panel p-card" id="card" aria-live="off"></section>
+      <section class="panel p-moves">
         <h2>Your moves <span class="muted" id="target" style="font-weight:400"></span></h2>
         <div id="moves"></div>
         <h3>Whole class</h3>
