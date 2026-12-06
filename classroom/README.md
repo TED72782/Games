@@ -32,6 +32,44 @@ chatting, doodling, tipping the chair), fidgeting when agitated, standing and sh
 crying at acceleration and peak, slumping in de-escalation, and raising a card to ask
 appropriately. Tick **Show grids** to see the automaton behind each student.
 
+## Intervention lab
+
+**Build.** Define an intervention by what it does, never by how well it works:
+
+- *What it gives the student:* adult attention, a preferred item, movement or sensory
+  input, more or less task demand (less demand is escape).
+- *What it changes around the student:* noise and clutter, contact with classmates, space
+  to settle, predictability, task difficulty.
+- *How it is delivered:* tone (warm to firm), engagement, choice.
+- *What it teaches directly,* how long the effect lasts, how long it occupies the teacher,
+  and whether it takes the student out of the room.
+
+Each lever moves a quantity the automaton already uses, so the effect on a given student
+in a given phase is computed, not typed in. Attention, items, sensory input and escape are
+reinforcers: they strengthen whatever the student is doing when they arrive, so the same
+intervention can teach asking, teach acting out, or teach avoidance depending on timing.
+Saved interventions appear in the live classroom and are stored in the browser; the Share
+box exports and imports them as text.
+
+**Test.** Compare any intervention, custom or built-in, against doing nothing or another
+move, for one student or any student, given at a chosen moment (starts to get agitated,
+escalates, drifts off task, asks appropriately, recovers, is working, before a transition,
+at random).
+
+- *One moment:* the classroom is copied at each matching moment; one copy gets the
+  intervention, the other the comparison; both are followed for 1 to 5 minutes.
+- *Every time:* the intervention is used whenever the moment arises, over one to three
+  days, with learning carried between days.
+
+Both copies face the same classroom events (common random numbers), so differences come
+from the intervention. Results cover every measure the model produces: on-task, agitation,
+time to settle, peaks, off-task, instruction missed, rapport, desk neighbours, room noise,
+the pull toward each student's behavior function, and all ten learnable behaviors, with
+paired 90% bootstrap ranges, a verdict, and a per-student breakdown.
+
+Results show what follows from the model's assumptions. They are not evidence about real
+children.
+
 ## The model
 
 Each student is a 14 × 14 probabilistic cellular automaton updated once per simulated

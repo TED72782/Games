@@ -214,6 +214,7 @@
       if (sim.t < s.until.ignore) badges.push(['ignoring', '--muted']);
       if (sim.t < s.until.brk) badges.push(['break', '--s-rec']);
       if (sim.t < s.until.hp) badges.push(['sensory aid', '--s-rec']);
+      { const md = s.mods.find(x => x.until > sim.t); if (md) badges.push([md.name.length > 16 ? md.name.slice(0, 15) + '…' : md.name, '--accent']); }
       c.font = '700 11px "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'left';
       badges.slice(0, 2).forEach((b, i) => {
         const w = c.measureText(b[0]).width + 14, bx = mid + 36 * sc, by = r.y - 44 * sc + i * 20 + (b[2] && !reduceMotion ? Math.sin(now / 150) * 2 : 0);
@@ -470,6 +471,7 @@
       if (sim.t < s.until.ignore) badges.push(['ignoring', '--muted']);
       if (sim.t < s.until.brk) badges.push(['break', '--s-rec']);
       if (sim.t < s.until.hp) badges.push(['sensory aid', '--s-rec']);
+      { const md = s.mods.find(x => x.until > sim.t); if (md) badges.push([md.name.length > 16 ? md.name.slice(0, 15) + '…' : md.name, '--accent']); }
       c.font = '700 11px "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
       badges.slice(0, 2).forEach((b, i) => {
         const w = c.measureText(b[0]).width + 14, x = bx - 62, y = by - 70 + i * 20 + (b[2] && !reduceMotion ? Math.sin(now / 150) * 2 : 0);
@@ -592,7 +594,10 @@
 
   function buildMoves() {
     $('moves').innerHTML = GROUPS.map(g => '<h3>' + g[1] + '</h3><div class="moves">' +
-      Object.keys(M.ACTIONS).filter(k => M.ACTIONS[k].group === g[0]).map(k => '<button class="btn" type="button" data-act="' + k + '">' + M.ACTIONS[k].label + '</button>').join('') + '</div>').join('');
+      Object.keys(M.ACTIONS).filter(k => M.ACTIONS[k].group === g[0]).map(k => '<button class="btn" type="button" data-act="' + k + '">' + M.ACTIONS[k].label + '</button>').join('') + '</div>').join('') +
+      '<h3>Your interventions</h3><div class="moves">' + (window.ClassroomLab ? window.ClassroomLab.list() : []).map(d =>
+        '<button class="btn" type="button" data-custom="' + d.id + '"' + (d.target === 'class' ? ' data-customclass="1"' : '') + '>' + esc(d.name) + (d.target === 'class' ? ' (class)' : '') + '</button>').join('') +
+      '<button class="btn dashed" type="button" data-openlab>Build or test one…</button></div>';
     $('classMoves').innerHTML = Object.keys(M.CLASS_ACTIONS).map(k => '<button class="btn" type="button" data-class="' + k + '">' + M.CLASS_ACTIONS[k].label + (k === 'otr' ? ' (Q)' : '') + '</button>').join('');
     $('gridsBtn').hidden = !showGrids;
     $('legend').innerHTML = M.STATE_NAMES.map((n, i) => '<span style="--c:var(' + STATE_VARS[i] + ')">' + n + '</span>').join('') + '<span style="--c:transparent">T teacher · P paraeducator · ' + (showGrids ? 'desk rim colour shows phase</span><button type="button" data-grids>What do the grids show?</button>' : 'each student acts out their current state</span>');
@@ -632,6 +637,7 @@
     if (performance.now() > statusUntil) $('status').textContent = busy ? 'Busy: ' + T.doing : swapMode ? 'Click the student to swap seats with ' + sim.students[selected].name + '.' : '';
     const outOfRoom = sim.t < sim.students[selected].until.away;
     document.querySelectorAll('[data-act]').forEach(b => { b.disabled = busy || outOfRoom || sim.done; });
+    document.querySelectorAll('[data-custom]').forEach(b => { b.disabled = busy || sim.done || (outOfRoom && !b.dataset.customclass); });
     document.querySelectorAll('[data-class]').forEach(b => { b.disabled = busy || sim.done; });
     const g = document.querySelector('[data-class="gbg"]'); if (g) g.setAttribute('aria-pressed', sim.flags.gbg);
   }
@@ -702,6 +708,19 @@
     }
     renderAll(true);
   }
+  function doCustom(id) {
+    const def = window.ClassroomLab && window.ClassroomLab.get(id);
+    if (!def) return;
+    const r = sim.applyIntervention(def, selected);
+    if (!r.ok) status(r.msg);
+    else {
+      const p = def.target === 'class' ? { x: 390, y: 160 } : seatPx(selected), coachOn = $('coachOn').checked;
+      pops.push({ x: p.x, y: p.y - 86, text: def.name, t0: performance.now(), star: coachOn && r.tone === 'good',
+        color: !coachOn ? '--ink' : r.tone === 'good' ? '--good' : r.tone === 'warn' ? '--warn' : '--ink' });
+      if (!running && !sim.done) status('Done. The room is paused: press Resume to see the effect.');
+    }
+    renderAll(true);
+  }
   function doClass(kind) {
     const r = sim.classAct(kind);
     if (!r.ok) status(r.msg);
@@ -755,6 +774,9 @@
   });
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-act]'), c = e.target.closest('[data-class]'), sp = e.target.closest('[data-speed]');
+    const cu = e.target.closest('[data-custom]');
+    if (cu) { doCustom(cu.dataset.custom); return; }
+    if (e.target.closest('[data-openlab]')) { window.ClassroomLab.open('build'); return; }
     if (e.target.closest('[data-next]')) nextDay();
     else if (e.target.closest('[data-new]')) newSim();
     else if (a) doAct(a.dataset.act);
@@ -810,5 +832,6 @@
   readColors(); buildMoves(); newSim();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderAll(true));
   requestAnimationFrame(frame);
-  window.__classroom = { get sim() { return sim; } };
+  $('labBtn').addEventListener('click', () => window.ClassroomLab.open('build'));
+  window.__classroom = { get sim() { return sim; }, refreshMoves: () => { buildMoves(); renderMeters(); }, pause: () => { running = false; updatePlay(); } };
 })();
