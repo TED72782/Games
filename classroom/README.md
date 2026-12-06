@@ -143,6 +143,15 @@ Slow variables set the rule probabilities:
 Each student has ten learnable behaviors with a strength from 0 to 1. One becomes
 established at 0.5 and fades below 0.35.
 
+**Pace.** Every change to a behavior is scaled by one learning-speed constant
+(`LEARN_SPEED`, 0.035). At that setting a near-perfect scripted teacher establishes
+"asks for what they need" in a typical student after about 8 daily blocks, and "handles
+changes" after about 15; a reactive teacher builds "pushes back at adults" in about four
+weeks. That range was chosen to sit with acquisition in functional communication
+training (commonly 5 to 20 sessions) and with habit formation taking weeks to months
+(Lally et al., 2010). It is an estimate, not a fit to data. The **Fast learning** switch
+sets the constant to 1 for demonstrations, where a behavior can change within one block.
+
 | Helpful | Unhelpful |
 | --- | --- |
 | Asks for what they need | Acts out to get needs met |

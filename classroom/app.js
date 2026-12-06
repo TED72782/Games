@@ -582,7 +582,7 @@
       '<h3>What ' + esc(s.name) + ' is learning</h3><div class="learn">' + [true, false].map(side => '<div>' + M.LEARN_KEYS.filter(k => M.LEARN[k].good === side).map(k => {
         const v = M.level(s, k), d = v - s.start[k], g = M.LEARN[k].good;
         return '<div class="lrow ' + (g ? 'pos' : 'neg') + (s.has[k] ? ' has' : '') + '" title="' + (s.has[k] ? 'Established' : 'Not established yet') + (s.why[k] ? '. ' + esc(s.why[k]) : '') + '"><span>' + M.LEARN[k].label +
-          '</span><i><b style="width:' + Math.round(v * 100) + '%"></b></i><em>' + (d > 0.03 ? '▲' : d < -0.03 ? '▼' : '') + '</em></div>';
+          '</span><i><b style="width:' + Math.round(v * 100) + '%"></b></i><em>' + (d > 0.008 ? '▲' : d < -0.008 ? '▼' : '') + '</em></div>';
       }).join('') + '</div>').join('') + '</div>' + (() => {
         const lv = (v, a, b) => v > a ? 'high' : v > b ? 'medium' : 'low';
         const rc = lv(s.recept, 1.0, 0.6), vu = lv(s.vuln, 1.2, 0.85);
@@ -591,7 +591,7 @@
           '<span>Prone to pick up habits right now <b class="' + (vu === 'high' ? 'no' : vu === 'low' ? 'yes' : '') + '">' + vu + '</b></span></div>' +
           '<p class="note" style="margin:6px 0 0">' + esc(s.name) + ' learns most from ' + M.ROUTE_LABEL[route] + ', and what is learned ' +
           (s.lr.retain > 1.15 ? 'tends to last' : s.lr.retain < 0.9 ? 'fades quickly without practice' : 'lasts about as long as for most') +
-          '. Bold means established. Arrows show change since the start of the day. Hover a row for the reason.</p>';
+          '. Bold means established. Arrows show change since the start of the day. ' + (sim.learnSpeed < 1 ? 'A new behavior takes weeks of consistent teaching to establish, so expect small movements each day.' : 'Fast learning is on: changes are about thirty times quicker than in life.') + ' Hover a row for the reason.</p>';
       })() +
       '<h3>Antecedent, behavior, consequence</h3>' +
       (abc.length ? '<ul class="abc">' + abc.map(a => '<li><time>' + fmt(a.t) + '</time><b>A</b> ' + esc(a.a) + ' · <b>B</b> ' + esc(a.b) + ' · <b>C</b> ' + esc(a.c) + '</li>').join('') + '</ul>'
@@ -695,7 +695,7 @@
 
   // ---------- interaction ----------
   function newSim(carry, day) {
-    sim = new M.Sim({ seed: (Date.now() % 100000) + 1, carry: carry || null, day: day || 1 });
+    sim = new M.Sim({ seed: (Date.now() % 100000) + 1, carry: carry || null, day: day || 1, learnSpeed: $('fastLearn').checked ? 1 : undefined });
     document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open')); pops.length = 0;
     $('dayNo').textContent = 'Day ' + sim.day;
     for (let i = 0; i < 12; i++) sim.step();          // settle the grids so the room opens mid-lesson
@@ -707,6 +707,7 @@
     $('swapBtn').setAttribute('aria-pressed', 'false');
     updatePlay(); renderAll(true);
   }
+  $('fastLearn').addEventListener('change', e => { sim.learnSpeed = e.target.checked ? 1 : M.LEARN_SPEED; cardKey = ''; });
   function nextDay() { newSim(sim.exportLearning(), sim.day + 1); }
   function updatePlay() {
     $('play').textContent = sim.done ? 'Session over' : running ? 'Pause' : sim.t === 0 ? 'Start session' : 'Resume';

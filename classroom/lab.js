@@ -156,7 +156,7 @@
       field('tMode', 'Test type', '<select id="tMode">' + sel('<option value="moment">One moment, then follow what happens</option><option value="policy">Every time it happens, over whole days</option>', t.mode) + '</select>') +
       (t.mode === 'moment'
         ? field('tWin', 'Follow for', '<select id="tWin">' + sel('<option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option>', String(t.window)) + '</select>')
-        : field('tDays', 'Days', '<select id="tDays">' + sel('<option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option>', String(t.days)) + '</select>')) +
+        : field('tDays', 'Days', '<select id="tDays">' + sel('<option value="1">1 day</option><option value="3">3 days</option><option value="5">5 days (a week)</option><option value="10">10 days</option><option value="20">20 days (a month)</option>', String(t.days)) + '</select>')) +
       field('tBg', 'Rest of the teaching', '<select id="tBg">' + sel(Object.keys(M.POLICIES).map(k => '<option value="' + k + '">' + M.POLICIES[k].label + '</option>').join(''), t.background) + '</select>') +
       field('tPrec', 'Precision', '<select id="tPrec">' + sel('<option value="quick">Quick</option><option value="standard">Standard</option><option value="thorough">Thorough (slower)</option>', t.precision) + '</select>') +
       '</div><div class="actions"><button class="btn primary" type="button" id="tRun">Run test</button><button class="btn" type="button" id="tCancel" hidden>Cancel</button>' +
@@ -185,7 +185,7 @@
     if (testCfg.a === testCfg.b) { $('tMsg').textContent = 'Choose two different things to compare.'; return; }
     const cfg = {
       a: spec(testCfg.a), b: spec(testCfg.b), students: testCfg.students, when: testCfg.when, mode: testCfg.mode,
-      window: testCfg.window, days: testCfg.days, background: testCfg.background,
+      window: testCfg.window, days: testCfg.days, learnSpeed: fast() ? 1 : undefined, background: testCfg.background,
       trials: PRECISION[testCfg.precision][testCfg.mode], seed: 4242
     };
     const label = { a: specName(testCfg.a), b: specName(testCfg.b) };
@@ -217,7 +217,8 @@
 
   // ---------- results ----------
   const unitOf = (m, mode) => typeof m.unit === 'object' ? m.unit[mode] : m.unit;
-  const scaleOf = (m, mode) => typeof m.scale === 'object' ? m.scale[mode] : m.scale;
+  const fast = () => { const c = document.getElementById('fastLearn'); return !!(c && c.checked); };
+  const scaleOf = (m, mode) => m.learn && !fast() ? (mode === 'moment' ? 0.03 : 0.2) : typeof m.scale === 'object' ? m.scale[mode] : m.scale;
   function fmtVal(m, v, mode) {
     const u = unitOf(m, mode);
     if (!isFinite(v)) return '–';
@@ -225,11 +226,11 @@
     if (u === 's') return Math.round(v) + ' s';
     if (u === 'min per day') return v.toFixed(1) + ' min';
     if (u === 'per day') return v.toFixed(2);
-    return (v >= 0 ? '+' : '') + v.toFixed(1);
+    return (v >= 0 ? '+' : '') + v.toFixed(m.learn && Math.abs(v) < 1 ? 2 : 1);
   }
   function fmtDiff(m, v, mode, bare) {
     const u = unitOf(m, mode), sgn = v > 0 ? '+' : v < 0 ? '−' : '', a = Math.abs(v);
-    const num = u === 'per day' ? a.toFixed(2) : a < 10 ? a.toFixed(1) : Math.round(a);
+    const num = u === 'per day' || (m.learn && a < 1) ? a.toFixed(2) : a < 10 ? a.toFixed(1) : Math.round(a);
     if (bare) return sgn + num;
     return sgn + num + (u === '%' || u === '% of trials' ? ' pts' : u === 's' ? ' s' : u === 'min per day' ? ' min' : u === 'pts' ? ' pts' : '');
   }

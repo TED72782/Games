@@ -201,6 +201,12 @@
   //     from the cell mix and how consolidated the engaged cells are;
   //   - rapport with the teacher and fatigue.
   const ROUTE_LABEL = { direct: 'what the teacher does', social: 'watching classmates', env: 'the conditions in the room' };
+  // How much one 20-minute block moves a behavior. At 1 a behavior can become established
+  // in a single block, which is useful for demonstration and far faster than life. The
+  // default puts a new behavior about two to four weeks of consistent daily teaching away,
+  // in line with acquisition in functional communication training (often 5 to 20 sessions)
+  // and the weeks-to-months range for habits (Lally et al., 2010). It is still an estimate.
+  const LEARN_SPEED = 0.035;
   function level(s, k) { return k === 'ask' ? s.alt : k === 'actout' ? s.h : s.L[k]; }
 
   function rng32(seed) {
@@ -224,6 +230,7 @@
     this.erand = rng32((this.seed * 7919 + 13) >>> 0);   // classroom events, kept apart so test branches share them
     this.t = 0;
     this.day = opts.day || 1;
+    this.learnSpeed = opts.learnSpeed == null ? LEARN_SPEED : opts.learnSpeed;
     this.learnEvents = [];
     this.done = false;
     this.students = ROSTER.map((r, i) => {
@@ -318,7 +325,7 @@
   // Multiplier on a nominal change d for behavior k arriving by a given route.
   Sim.prototype.learnRate = function (s, k, d, route) {
     const good = LEARN[k].good, constructive = good === (d > 0);
-    let r = s.lr[route] || 1;
+    let r = (s.lr[route] || 1) * this.learnSpeed;
     r *= constructive ? s.lr.pos * s.recept : s.lr.neg * s.vuln;   // automaton state gates what can be learned now
     if (route === 'direct') r *= 0.6 + 0.8 * s.rapport;            // students learn more from a teacher they trust
     if (constructive) r *= 1 - 0.3 * s.fatigue;
@@ -576,7 +583,7 @@
         if (ph === 'deesc') { tone = 'warn'; coach = 'Too soon. During de-escalation the student is still fragile. Wait for recovery.'; s.pulse += 0.25; seedBlob(this, s, 5); }
         else if (s.needsDebrief && !esc) {
           tone = 'good'; coach = 'A short, blame-free debrief after recovery: what happened, what to try next time, back to routine.';
-          s.alt = clamp(s.alt + 0.12 * verbal, 0, 1); s.rapport = clamp(s.rapport + 0.05, 0, 1); s.needsDebrief = false;
+          s.alt = clamp(s.alt + 0.12 * verbal * this.learnSpeed, 0, 1); s.rapport = clamp(s.rapport + 0.05, 0, 1); s.needsDebrief = false;
           if (verbal < 0.7) coach += ' For ' + s.name + ', a talk-only debrief gives less. Use pictures or a short social story.';
         } else { tone = 'ok'; coach = 'Nothing to debrief right now.'; }
         break;
@@ -893,7 +900,7 @@
     if (cfg.mode === 'moment') {
       const W = cfg.window; let run = 0, work = 0;
       while (trials.length < cfg.trials && run < cfg.trials * 6) {
-        const sim = new Sim({ seed: (cfg.seed || 777) + 1009 * run++ }); sim.quiet = true;
+        const sim = new Sim({ seed: (cfg.seed || 777) + 1009 * run++, learnSpeed: cfg.learnSpeed }); sim.quiet = true;
         let prev = watch(sim), next = 30, per = 0;
         while (!sim.done && sim.t < SESSION_LEN - W && per < 3 && trials.length < cfg.trials) {
           bg(sim); sim.step(); work++;
@@ -920,7 +927,7 @@
           const spec = cfg[side.toLowerCase()];
           let carry = null, tr = null, sim = null;
           for (let d = 0; d < cfg.days; d++) {
-            sim = new Sim({ seed: (cfg.seed || 777) + 7919 * r + 131 * d, carry: carry, day: d + 1 }); sim.quiet = true;
+            sim = new Sim({ seed: (cfg.seed || 777) + 7919 * r + 131 * d, carry: carry, day: d + 1, learnSpeed: cfg.learnSpeed }); sim.quiet = true;
             if (!tr) tr = new Tracker(sim, ids, 'policy');
             let prev = watch(sim); const cool = {};
             while (!sim.done) {
@@ -1064,8 +1071,8 @@
     if (ignoring && problemLevel(s) > 0.3) {
       // Teacher attention is withheld, but classmates may still be supplying it.
       const wAt = fnW(s, 'attention');
-      if (wAt) s.h = clamp(s.h - 0.0012 * wAt * (1 - 1.5 * s.audience), 0.05, 1);
-      if (s.fn === 'escape') s.h = clamp(s.h + 0.0005, 0.05, 1);
+      if (wAt) s.h = clamp(s.h - 0.0012 * this.learnSpeed * wAt * (1 - 1.5 * s.audience), 0.05, 1);
+      if (s.fn === 'escape') s.h = clamp(s.h + 0.0005 * this.learnSpeed, 0.05, 1);
     }
 
     let instr = act.structure * 0.75 + this.otrPulse * 0.35 * (0.4 + 0.6 * act.led) + prox * 0.25 +
@@ -1189,7 +1196,7 @@
 
     // Replacement behavior: the student asks for what they need instead of acting out.
     if (s.requesting) {
-      if (t >= s.requesting) { s.requesting = 0; s.alt = clamp(s.alt - 0.03, 0, 1); this.stats.missed++; this.note('obs', s.id, s.name + '\'s request went unanswered.', 'warn', 'Requests that get no response fade, and the old behavior comes back.'); }
+      if (t >= s.requesting) { s.requesting = 0; s.alt = clamp(s.alt - 0.03 * this.learnSpeed, 0, 1); this.stats.missed++; this.note('obs', s.id, s.name + '\'s request went unanswered.', 'warn', 'Requests that get no response fade, and the old behavior comes back.'); }
     } else if (!ex && !s.commOut && s.need > 0.42 && (ph === 'calm' || ph === 'trigger' || ph === 'agitation') && this.rand() < 0.02 * s.alt) {
       s.requesting = t + 20 + Math.round(10 * s.def.comm.verbal); s.reqFn = s.lead;   // quieter ways of asking are easier to miss
       this.note('obs', s.id, s.name + ' is asking appropriately: ' + (s.reqFn === s.fn ? B.req : s.def.req2) + '.', 'good');
@@ -1234,7 +1241,7 @@
       if (s.firstThen.earned >= 45) {
         s.firstThen = null; s.until.item = t + 40;
         const was = fnW(s, 'tangible');
-        if (was) { const mk = mKey(s, 'tangible'); s[mk] = clamp(s[mk] - 0.8, 0, 1); s.alt = clamp(s.alt + 0.1, 0, 1); s.h = clamp(s.h - 0.04, 0.05, 1); this.stats.reinforcedAppropriate++; }
+        if (was) { const mk = mKey(s, 'tangible'); s[mk] = clamp(s[mk] - 0.8, 0, 1); s.alt = clamp(s.alt + 0.1 * this.learnSpeed, 0, 1); s.h = clamp(s.h - 0.04 * this.learnSpeed, 0.05, 1); this.stats.reinforcedAppropriate++; }
         this.note('obs', s.id, s.name + ' finished the "first" and earned time with ' + (s.def.item || 'a preferred activity') + '.', 'good');
       }
     }
@@ -1372,7 +1379,7 @@
     };
   };
 
-  const api = { Sim, N, CELLS, ROSTER, ACTIONS, CLASS_ACTIONS, ACTIVITIES, SCHEDULE, SESSION_LEN, FUNCTIONS, STATE_NAMES, LEARN, LEARN_KEYS, ROUTE_LABEL, level, REL, RELATIONS, SETTING, fnW, LEVERS, LEVER_GROUPS, EXAMPLES, CONDITIONS, POLICIES, METRICS, runTest, summarise,
+  const api = { Sim, N, CELLS, ROSTER, ACTIONS, CLASS_ACTIONS, ACTIVITIES, SCHEDULE, SESSION_LEN, FUNCTIONS, STATE_NAMES, LEARN, LEARN_KEYS, ROUTE_LABEL, level, LEARN_SPEED, REL, RELATIONS, SETTING, fnW, LEVERS, LEVER_GROUPS, EXAMPLES, CONDITIONS, POLICIES, METRICS, runTest, summarise,
     S: { REG, ENG, OFF, AGI, ACT, REC }, problemLevel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ClassroomModel = api;
 })(typeof window !== 'undefined' ? window : globalThis);

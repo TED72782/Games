@@ -69,3 +69,19 @@ for (const [name, policy] of Object.entries(policies)) {
   console.log('   ', Object.entries(per).map(([k, v]) => k + ' ' + (100 * v[0] / n).toFixed(0) + '%/' + (v[1] / n).toFixed(1)).join('  '));
   console.log('    newly learned per session:', Object.entries(learned).map(([k, v]) => k + ' ' + (v / n).toFixed(1)).join(', ') || 'nothing');
 }
+
+// Learning over a month of daily blocks at the realistic learning speed.
+console.log('\nOver 20 school days (one block a day):');
+for (const [name, policy] of Object.entries(policies)) {
+  const first = {}; let carry = null, sim = null; const DAYS = 20;
+  for (let d = 1; d <= DAYS; d++) {
+    sim = new M.Sim({ seed: 100 + d, carry, day: d });
+    while (!sim.done) { policy(sim); sim.step(); }
+    sim.students.forEach(s => M.LEARN_KEYS.forEach(k => { const id = s.name + ':' + k; if (s.has[k] && !s.start[k + '_'] && first[id] == null && M.level(s, k) >= 0.5 && sim.day > 0 && !(d === 1 && s.start[k] >= 0.5)) first[id] = d; }));
+    carry = sim.exportLearning();
+  }
+  const base = new M.Sim({ seed: 101 });
+  const fresh = Object.entries(first).filter(([id]) => { const [n, k] = id.split(':'); return M.level(base.students.find(s => s.name === n), k) < 0.5; });
+  const by = {}; fresh.forEach(([id, d]) => { const k = id.split(':')[1]; (by[k] = by[k] || []).push(d); });
+  console.log(name.padEnd(9), Object.entries(by).map(([k, v]) => k + ': ' + v.length + ' students, first on day ' + Math.min(...v) + ', median day ' + v.sort((a, b) => a - b)[v.length >> 1]).join(' | ') || 'no new behaviors established');
+}
