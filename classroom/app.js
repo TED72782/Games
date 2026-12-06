@@ -282,7 +282,7 @@
     $('moves').innerHTML = GROUPS.map(g => '<h3>' + g[1] + '</h3><div class="moves">' +
       Object.keys(M.ACTIONS).filter(k => M.ACTIONS[k].group === g[0]).map(k => '<button class="btn" type="button" data-act="' + k + '">' + M.ACTIONS[k].label + '</button>').join('') + '</div>').join('');
     $('classMoves').innerHTML = Object.keys(M.CLASS_ACTIONS).map(k => '<button class="btn" type="button" data-class="' + k + '">' + M.CLASS_ACTIONS[k].label + (k === 'otr' ? ' (Q)' : '') + '</button>').join('');
-    $('legend').innerHTML = M.STATE_NAMES.map((n, i) => '<span style="--c:var(' + STATE_VARS[i] + ')">' + n + '</span>').join('') + '<span style="--c:transparent">T teacher · P paraeducator · desk rim colour shows phase</span>';
+    $('legend').innerHTML = M.STATE_NAMES.map((n, i) => '<span style="--c:var(' + STATE_VARS[i] + ')">' + n + '</span>').join('') + '<span style="--c:transparent">T teacher · P paraeducator · desk rim colour shows phase</span><button type="button" data-grids>What do the grids show?</button>';
     const total = M.SESSION_LEN;
     $('schedule').innerHTML = M.SCHEDULE.map(seg => '<div data-from="' + seg[1] + '" data-to="' + seg[2] + '" style="width:' + (100 * (seg[2] - seg[1]) / total) + '%" title="' + M.ACTIVITIES[seg[0]].name + '">' +
       (seg[0] === 'trans' ? '' : M.ACTIVITIES[seg[0]].name) + '</div>').join('') + '<i id="playhead"></i>';
@@ -405,6 +405,9 @@
   $('play').addEventListener('click', toggleRun);
   $('newBtn').addEventListener('click', newSim);
   $('endBtn').addEventListener('click', showDebrief);
+  const openGrids = () => { running = false; updatePlay(); $('grids').classList.add('open'); };
+  $('gridsBtn').addEventListener('click', openGrids);
+  $('legend').addEventListener('click', e => { if (e.target.closest('[data-grids]')) openGrids(); });
   $('aboutBtn').addEventListener('click', () => { running = false; updatePlay(); $('about').classList.add('open'); });
   $('paraBtn').addEventListener('click', () => { sim.assignPara(selected); renderAll(true); });
   $('swapBtn').addEventListener('click', () => { swapMode = !swapMode; $('swapBtn').setAttribute('aria-pressed', swapMode); renderMeters(); });

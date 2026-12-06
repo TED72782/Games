@@ -117,6 +117,9 @@ select { background: var(--surface); border: 1px solid var(--line); border-radiu
 .sheet .close { float: right; }
 .tablewrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+td.wrapok { white-space: normal; }
+.sw { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 7px; vertical-align: -2px; background: var(--c); }
+.legend button { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; font-size: 13px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
 .yes { color: var(--good); font-weight: 700; } .no { color: var(--warn); font-weight: 700; }
@@ -139,6 +142,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
       <label class="check"><input type="checkbox" id="showFn"> Show functions</label>
       <button class="btn" id="endBtn" type="button">End and debrief</button>
       <button class="btn" id="newBtn" type="button">New session</button>
+      <button class="btn" id="gridsBtn" type="button">Reading the grids</button>
       <button class="btn" id="aboutBtn" type="button">Research basis</button>
     </div>
   </header>
@@ -190,6 +194,40 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
     <button class="btn close" type="button" data-close>Close</button>
     <h2 id="debriefTitle">Session debrief</h2>
     <div id="debriefBody"></div>
+  </div>
+</div>
+
+<div class="overlay" id="grids" role="dialog" aria-modal="true" aria-labelledby="gridsTitle">
+  <div class="sheet">
+    <button class="btn close" type="button" data-close>Close</button>
+    <h2 id="gridsTitle">Reading the grids</h2>
+    <p>Each grid is one student's internal state at this moment, drawn as 196 small cells (14 × 14). It is the cellular automaton that drives that student. The character's expression and the phase label are both read off it.</p>
+
+    <h3>What a cell's colour means</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>State</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><span class="sw" style="--c:var(--s-reg)"></span>Regulated</td><td class="wrapok">Settled and available, passively attending</td></tr>
+        <tr><td><span class="sw" style="--c:var(--s-eng)"></span>Engaged</td><td class="wrapok">Actively on task</td></tr>
+        <tr><td><span class="sw" style="--c:var(--s-off)"></span>Off-task</td><td class="wrapok">Disengaged, but not distressed</td></tr>
+        <tr><td><span class="sw" style="--c:var(--s-agi)"></span>Agitated</td><td class="wrapok">Early escalation</td></tr>
+        <tr><td><span class="sw" style="--c:var(--s-act)"></span>Acting out</td><td class="wrapok">Peak behavior</td></tr>
+        <tr><td><span class="sw" style="--c:var(--s-rec)"></span>Recovering</td><td class="wrapok">Spent after an outburst; cannot re-escalate for a while</td></tr>
+      </tbody>
+    </table></div>
+    <p>A cell is not a body part or a specific thought. Think of the grid as a picture of how much of the student's attention and energy is in each state, so a student is never simply "on" or "off".</p>
+
+    <h3>How to read a grid</h3>
+    <ul>
+      <li><b>Proportions tell you the overall state.</b> Mostly green is a student working well. Lots of yellow is drifting. Orange and red taking over is escalation. The bar on the student card shows the same mix.</li>
+      <li><b>Patches tell you the direction.</b> Every second, each cell looks at its eight neighbours and may change to match them, so states spread in clumps. A growing orange patch is agitation taking hold. Scattered orange specks that fade are sparks that died out.</li>
+      <li><b>Purple follows red.</b> After acting out, cells turn purple and resist re-igniting. That is the de-escalation and recovery period.</li>
+      <li><b>Edges connect to neighbours.</b> Cells on the edge of a grid also read the edge of the desk next to them, so off-task or agitated behavior can leak from one student to the next.</li>
+    </ul>
+
+    <h3>What your moves do to it</h3>
+    <p>Your moves change the odds of each cell flipping. Asking the class a question or standing nearby makes green spread faster. A calm check-in turns orange cells back to grey-blue. A reprimand clears yellow quickly but can seed orange in a reactive student.</p>
+    <p>The desk rim colour and the label under each name (Calm, Trigger, Agitation, Acceleration, Peak, De-escalation, Recovery) are a summary computed from the grid's mix, so you can read the phase at a glance without counting cells.</p>
   </div>
 </div>
 
