@@ -50,7 +50,7 @@ const policies = {
   }
 };
 
-const seeds = [1, 2, 3, 4, 5, 6];
+const seeds = [1, 2, 3];
 for (const [name, policy] of Object.entries(policies)) {
   const acc = { on: 0, inc: 0, lost: 0, dH: 0, dAlt: 0, learned: 0, peer: 0, fr: 0 };
   const per = {}, learned = {};
@@ -70,8 +70,10 @@ for (const [name, policy] of Object.entries(policies)) {
   console.log('    newly learned per session:', Object.entries(learned).map(([k, v]) => k + ' ' + (v / n).toFixed(1)).join(', ') || 'nothing');
 }
 
-// Learning over a month of daily blocks at the realistic learning speed.
-console.log('\nOver 20 school days (one block a day):');
+// Learning over a month of school days at the realistic learning speed.
+// Run with: node classroom/sim-check.js long
+if (process.argv[2] === 'long') {
+console.log('\nOver 20 school days:');
 for (const [name, policy] of Object.entries(policies)) {
   const first = {}; let carry = null, sim = null; const DAYS = 20;
   for (let d = 1; d <= DAYS; d++) {
@@ -84,4 +86,5 @@ for (const [name, policy] of Object.entries(policies)) {
   const fresh = Object.entries(first).filter(([id]) => { const [n, k] = id.split(':'); return M.level(base.students.find(s => s.name === n), k) < 0.5; });
   const by = {}; fresh.forEach(([id, d]) => { const k = id.split(':')[1]; (by[k] = by[k] || []).push(d); });
   console.log(name.padEnd(9), Object.entries(by).map(([k, v]) => k + ': ' + v.length + ' students, first on day ' + Math.min(...v) + ', median day ' + v.sort((a, b) => a - b)[v.length >> 1]).join(' | ') || 'no new behaviors established');
+}
 }

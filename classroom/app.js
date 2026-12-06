@@ -27,7 +27,7 @@
     ['--bg', '--surface', '--ink', '--muted', '--line', '--accent', '--accent-ink', '--floor', '--floor2', '--outline', '--desk', '--good', '--warn']
       .concat(STATE_VARS).forEach(v => { colors[v] = cs.getPropertyValue(v).trim(); });
   }
-  const fmt = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  const fmt = t => M.clock(t);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pct = v => Math.round(v * 100) + '%';
 
@@ -139,11 +139,11 @@
     c.fillStyle = col['--surface']; c.fillRect(0, 0, W, 52); c.fillStyle = ol; c.fillRect(0, 50, W, 4);
     c.lineWidth = 3; c.strokeStyle = ol; c.fillStyle = col['--desk']; rr(c, 170, 9, 440, 34, 7); c.fill(); c.stroke();
     c.fillStyle = col['--ink']; c.font = '700 15px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(sim.activity().name, 390, 27);
+    c.fillText(sim.t < sim.flags.moveUntil ? sim.activity().name : sim.label, 390, 27);
     c.fillStyle = col['--s-off']; rr(c, 14, 6, 46, 48, 5); c.fill(); c.stroke(); c.fillStyle = ol; dot(c, 50, 32, 3); c.fill();
     const warnOn = sim.t < sim.flags.warning;
     c.fillStyle = warnOn ? col['--accent'] : col['--desk']; rr(c, 628, 9, 118, 34, 17); c.fill(); c.stroke();
-    c.fillStyle = warnOn ? col['--accent-ink'] : col['--ink']; c.fillText(fmt(M.SESSION_LEN - sim.t) + ' left', 687, 27);
+    c.fillStyle = warnOn ? col['--accent-ink'] : col['--ink']; c.fillText(Math.max(1, Math.ceil((M.SCHEDULE[sim.segI][2] - sim.t) / 60)) + ' min left', 687, 27);
     if (sim.flags.gbg) { c.fillStyle = col['--good']; rr(c, 72, 13, 86, 26, 13); c.fill(); c.stroke(); c.fillStyle = col['--surface']; c.font = '700 12px "Atkinson Hyperlegible", sans-serif'; c.fillText('team points', 115, 27); }
     // calm space: rug and beanbag
     c.save(); c.globalAlpha = 0.22; c.fillStyle = col['--s-rec']; rr(c, 762, 120, 104, 440, 16); c.fill(); c.restore();
@@ -229,7 +229,7 @@
     c.fillStyle = col['--ink']; c.font = '700 15px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif';
     c.fillText(s.name, seat.x, seat.y + TILE / 2 + 31);
     c.fillStyle = col['--muted']; c.font = '12px "Atkinson Hyperlegible", sans-serif';
-    c.fillText(away ? 'at the office' : s.inCalm ? 'in calm space' : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? ', off-task' : ''), seat.x, seat.y + TILE / 2 + 47);
+    c.fillText(away ? 'at the office' : s.inCalm ? 'in calm space' : (s.phase === 'calm' && !sim.activity().inst ? (sim.actKey === 'lunch' ? 'At lunch' : sim.actKey === 'recess' ? 'At recess' : 'Calm') : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? ', off-task' : '')), seat.x, seat.y + TILE / 2 + 47);
   }
 
   // ---------- character mode: behaviour instead of grids ----------
@@ -490,7 +490,7 @@
     c.fillStyle = col['--ink']; c.font = '700 15px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif';
     c.fillText(s.name, seat.x, seat.y + TILE / 2 + 31);
     c.fillStyle = col['--muted']; c.font = '12px "Atkinson Hyperlegible", sans-serif';
-    c.fillText(away ? 'at the office' : s.inCalm ? 'in calm space' : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? ', off-task' : ''), seat.x, seat.y + TILE / 2 + 47);
+    c.fillText(away ? 'at the office' : s.inCalm ? 'in calm space' : (s.phase === 'calm' && !sim.activity().inst ? (sim.actKey === 'lunch' ? 'At lunch' : sim.actKey === 'recess' ? 'At recess' : 'Calm') : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? ', off-task' : '')), seat.x, seat.y + TILE / 2 + 47);
   }
 
   // Drag a student to the calm space, or back out of it.
@@ -535,21 +535,25 @@
     c.clearRect(0, 0, w, h);
     const pw = w - L - R, ph = h - T - B, X = t => L + pw * t / M.SESSION_LEN, Y = v => T + ph * (1 - v);
     c.font = '11px "Atkinson Hyperlegible", sans-serif'; c.textBaseline = 'middle';
-    M.SCHEDULE.forEach((seg, i) => { if (seg[0] === 'trans') { c.fillStyle = col['--line']; c.globalAlpha = 0.5; c.fillRect(X(seg[1]), T, X(seg[2]) - X(seg[1]), ph); c.globalAlpha = 1; } });
+    M.SCHEDULE.forEach((seg, i) => { if (seg[0] === 'trans' || !M.ACTIVITIES[seg[0]].inst) { c.fillStyle = col['--line']; c.globalAlpha = 0.5; c.fillRect(X(seg[1]), T, X(seg[2]) - X(seg[1]), ph); c.globalAlpha = 1; } });
     c.strokeStyle = col['--line']; c.lineWidth = 1; c.fillStyle = col['--muted']; c.textAlign = 'right';
     [0, 0.5, 1].forEach(v => { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(w - R, Y(v)); c.stroke(); c.fillText(pct(v), L - 5, Y(v)); });
     c.textAlign = 'center';
-    [0, 5, 10, 15, 20].forEach(m => c.fillText(m + ' min', Math.min(w - 22, Math.max(L + 14, X(m * 60))), h - 7));
+    for (let hr = 9; hr <= 15; hr++) { const tt = hr * 3600 - M.DAY_START; c.fillText(M.clock(tt), Math.min(w - 16, Math.max(L + 14, X(tt))), h - 7); }
     const hist = sim.history; if (hist.length < 2) return;
-    const step = 5; c.beginPath();
-    let lastX = L, lastY = Y(0);
+    // One point per simulated minute; gaps where the class is not in instruction.
+    const step = 60; c.strokeStyle = col['--s-eng']; c.lineWidth = 2;
+    let lastX = null, lastY = 0, open = false;
+    c.beginPath();
     for (let i = 0; i < hist.length; i += step) {
-      let a = 0, n = 0; for (let j = Math.max(0, i - 10); j <= Math.min(hist.length - 1, i + 10); j++) { a += hist[j]; n++; }
-      lastX = X(i); lastY = Y(a / n); if (i === 0) c.moveTo(lastX, lastY); else c.lineTo(lastX, lastY);
+      let a = 0, n = 0; for (let j = i; j < Math.min(hist.length, i + step); j++) if (hist[j] != null) { a += hist[j]; n++; }
+      if (n < step / 3) { open = false; continue; }
+      lastX = X(i + step / 2); lastY = Y(a / n);
+      if (open) c.lineTo(lastX, lastY); else c.moveTo(lastX, lastY);
+      open = true;
     }
-    c.strokeStyle = col['--s-eng']; c.lineWidth = 2; c.stroke();
-    c.lineTo(lastX, Y(0)); c.lineTo(L, Y(0)); c.closePath(); c.fillStyle = col['--s-eng']; c.globalAlpha = 0.14; c.fill(); c.globalAlpha = 1;
-    c.beginPath(); c.arc(lastX, lastY, 3.5, 0, Math.PI * 2); c.fillStyle = col['--s-eng']; c.fill();
+    c.stroke();
+    if (lastX != null) { c.beginPath(); c.arc(lastX, lastY, 3.5, 0, Math.PI * 2); c.fillStyle = col['--s-eng']; c.fill(); }
   }
 
   // ---------- side panels ----------
@@ -591,7 +595,7 @@
           '<span>Prone to pick up habits right now <b class="' + (vu === 'high' ? 'no' : vu === 'low' ? 'yes' : '') + '">' + vu + '</b></span></div>' +
           '<p class="note" style="margin:6px 0 0">' + esc(s.name) + ' learns most from ' + M.ROUTE_LABEL[route] + ', and what is learned ' +
           (s.lr.retain > 1.15 ? 'tends to last' : s.lr.retain < 0.9 ? 'fades quickly without practice' : 'lasts about as long as for most') +
-          '. Bold means established. Arrows show change since the start of the day. ' + (sim.learnSpeed < 1 ? 'A new behavior takes weeks of consistent teaching to establish, so expect small movements each day.' : 'Fast learning is on: changes are about thirty times quicker than in life.') + ' Hover a row for the reason.</p>';
+          '. Bold means established. Arrows show change since the start of the day. ' + (sim.learnSpeed < 1 ? 'A new behavior takes weeks of consistent teaching to establish, so expect small movements each day.' : 'Fast learning is on: behaviors change within a single lesson, far quicker than in life.') + ' Hover a row for the reason.</p>';
       })() +
       '<h3>Antecedent, behavior, consequence</h3>' +
       (abc.length ? '<ul class="abc">' + abc.map(a => '<li><time>' + fmt(a.t) + '</time><b>A</b> ' + esc(a.a) + ' · <b>B</b> ' + esc(a.b) + ' · <b>C</b> ' + esc(a.c) + '</li>').join('') + '</ul>'
@@ -611,8 +615,8 @@
     $('gridsBtn').hidden = !showGrids;
     $('legend').innerHTML = M.STATE_NAMES.map((n, i) => '<span style="--c:var(' + STATE_VARS[i] + ')">' + n + '</span>').join('') + '<span style="--c:transparent">T teacher · P paraeducator · ' + (showGrids ? 'desk rim colour shows phase</span><button type="button" data-grids>What do the grids show?</button>' : 'each student acts out their current state</span>');
     const total = M.SESSION_LEN;
-    $('schedule').innerHTML = M.SCHEDULE.map(seg => '<div data-from="' + seg[1] + '" data-to="' + seg[2] + '" style="width:' + (100 * (seg[2] - seg[1]) / total) + '%" title="' + M.ACTIVITIES[seg[0]].name + '">' +
-      (seg[0] === 'trans' ? '' : M.ACTIVITIES[seg[0]].name) + '</div>').join('') + '<i id="playhead"></i>';
+    $('schedule').innerHTML = M.SCHEDULE.map(seg => '<div data-from="' + seg[1] + '" data-to="' + seg[2] + '" style="width:' + (100 * (seg[2] - seg[1]) / total) + '%" title="' + M.clock(seg[1]) + ' ' + esc(seg[3]) + '"' + (M.ACTIVITIES[seg[0]].inst && seg[0] !== 'trans' ? '' : ' class="off"') + '>' +
+      (seg[2] - seg[1] < 1080 ? '' : esc(seg[3].split(':')[0].replace(' lesson', '').replace(/ (with|and) .*/, ''))) + '</div>').join('') + '<i id="playhead"></i>';
   }
 
   function status(msg, hold) { $('status').textContent = msg; statusUntil = performance.now() + (hold || 3500); }
@@ -630,16 +634,16 @@
 
   function renderMeters() {
     const hist = sim.history, n = hist.length, sum = sim.summary();
-    let recent = 0; for (let i = Math.max(0, n - 10); i < n; i++) recent += hist[i];
-    $('mOn').textContent = n ? pct(recent / Math.min(10, n)) : '–';
-    $('mAvg').textContent = n ? pct(sum.onTask) : '–';
+    let recent = 0, rn = 0; for (let i = Math.max(0, n - 10); i < n; i++) if (hist[i] != null) { recent += hist[i]; rn++; }
+    $('mOn').textContent = rn ? pct(recent / rn) : '–';
+    $('mAvg').textContent = sum.instMinutes ? pct(sum.onTask) : '–';
     $('mPR').textContent = sum.praise + ' : ' + sum.reprimand;
     $('mOtr').textContent = sum.otrPerMin.toFixed(1);
     $('mNoise').textContent = sim.noise < 0.2 ? 'low' : sim.noise < 0.4 ? 'medium' : 'high';
     $('mPeaks').textContent = sum.incidents;
     $('mLearn').textContent = pct(sum.learned);
     $('clock').textContent = fmt(sim.t);
-    $('actName').textContent = sim.activity().name;
+    $('actName').textContent = sim.t < sim.flags.moveUntil ? sim.activity().name : sim.label;
     $('playhead').style.left = (100 * sim.t / M.SESSION_LEN) + '%';
     document.querySelectorAll('#schedule div').forEach(d => d.classList.toggle('now', sim.t >= +d.dataset.from && sim.t < +d.dataset.to));
     const T = sim.teacher, busy = sim.t < T.busyUntil;
@@ -662,7 +666,7 @@
     const right = r.students.filter(s => s.hypothesis === s.fn).length, guessed = r.students.filter(s => s.hypothesis).length;
     const ratio = r.reprimand ? (r.praise / r.reprimand).toFixed(1) + ' to 1' : r.praise ? 'all praise' : 'none given';
     const points = [];
-    if (r.minutes < 3) points.push('This was a short run. Play a full block to see patterns develop.');
+    if (r.minutes < 60) points.push('This was a short run. Teach a full day to see patterns develop.');
     if (r.otrPerMin < 3) points.push('Questions to the class averaged ' + r.otrPerMin.toFixed(1) + ' a minute during teacher-led time. Around 3 to 5 keeps more students responding (Stichter et al., 2009).');
     if (r.reprimand > r.praise) points.push('Reprimands outnumbered praise. On-task time climbs steadily as that ratio shifts toward praise (Caldarella et al., 2020).');
     if (r.reinforcedProblem) points.push(r.reinforcedProblem + ' of your responses handed a student what their problem behavior works for. It settles the moment and strengthens the behavior. See the "problem behavior" column.');
@@ -680,8 +684,8 @@
     if (gn.length) points.push(gn.length + ' new unhelpful behavior' + (gn.length > 1 ? 's were' : ' was') + ' picked up today (' + [...new Set(gn)].join(', ') + '). Open each student\'s card and hover the row to see why.');
     if (!points.length) points.push('Clean session. Try it again with coach notes off, or with a different seed for new events.');
     $('debriefBody').innerHTML =
-      '<p>Day ' + sim.day + '. ' + r.minutes.toFixed(1) + ' minutes taught. Class on-task averaged <b>' + pct(r.onTask) + '</b>, with <b>' + r.incidents + '</b> peak incident' + (r.incidents === 1 ? '' : 's') +
-      ' and <b>' + r.lostMinutes.toFixed(1) + '</b> student-minutes away from instruction. Praise to reprimand: <b>' + ratio + '</b> (' + r.praise + ' : ' + r.reprimand + ').</p>' +
+      '<p>Day ' + sim.day + ', ' + M.clock(0) + ' to ' + M.clock(sim.t) + ' (' + (r.instMinutes / 60).toFixed(1) + ' hours of instruction). Class on-task averaged <b>' + pct(r.onTask) + '</b>, with <b>' + r.incidents + '</b> peak incident' + (r.incidents === 1 ? '' : 's') +
+      ' and <b>' + Math.round(r.lostMinutes) + '</b> student-minutes away from instruction (out of ' + Math.round(r.instMinutes * 8) + ').'  + ' Praise to reprimand: <b>' + ratio + '</b> (' + r.praise + ' : ' + r.reprimand + ').</p>' +
       '<h3>What to take from it</h3><ul>' + points.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>' +
       '<h3>Student by student</h3><div class="tablewrap"><table><thead><tr><th>Student</th><th>Function</th><th>Your hypothesis</th><th>On-task</th><th>Lesson</th><th>Peaks</th><th>Learned</th><th>Faded</th></tr></thead><tbody>' +
       r.students.map(s => '<tr><td>' + esc(s.name) + (s.setting ? '<br><span class="muted">' + esc(s.setting) + '</span>' : '') + '</td><td>' + esc(fnName(s)) + '<br><span class="muted">also ' + esc(M.FUNCTIONS[s.fn2].toLowerCase()) + '</span></td><td class="' + (s.hypothesis ? (s.hypothesis === s.fn ? 'yes' : 'no') : '') + '">' +
@@ -806,6 +810,12 @@
   $('newBtn').addEventListener('click', () => newSim());
   $('nextBtn').addEventListener('click', nextDay);
   $('endBtn').addEventListener('click', showDebrief);
+  $('skipBtn').addEventListener('click', () => {
+    if (sim.done) return;
+    const from = sim.segI; let n = 0;
+    while (!sim.done && sim.segI === from && n++ < 3000) sim.step();
+    sim.learnEvents.length = 0; feedLen = -1; cardKey = ''; updatePlay(); renderAll(true);
+  });
   const openGrids = () => { running = false; updatePlay(); $('grids').classList.add('open'); };
   $('gridsBtn').addEventListener('click', openGrids);
   $('helpBtn').addEventListener('click', () => { running = false; updatePlay(); $('help').classList.add('open'); });
@@ -832,7 +842,7 @@
     if (running && !sim.done) {
       acc += Math.min(0.25, (now - last) / 1000) * TICKS_PER_SEC * speed;
       let n = 0;
-      while (acc >= 1 && n < 40 && !sim.done) { sim.step(); acc -= 1; n++; }
+      while (acc >= 1 && n < 400 && !sim.done) { sim.step(); acc -= 1; n++; }
       while (sim.learnEvents.length) {
         const ev = sim.learnEvents.shift(), p = seatPx(ev.sid);
         pops.push({ x: p.x, y: p.y - 96 - 18 * pops.filter(q => q.dur && Math.abs(q.y - (p.y - 96)) < 60).length, t0: now, dur: 3200, star: ev.gained && ev.good, color: ev.gained === ev.good ? '--good' : '--warn',

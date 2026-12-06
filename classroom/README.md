@@ -2,7 +2,7 @@
 
 A practice environment for special education teachers in training. Eight fictional
 students share a self-contained classroom with one teacher (you) and one paraeducator
-for a 20-minute block. Each student is a cellular automaton. You teach, watch, form
+for a full school day, 8:30 to 3:00. Each student is a cellular automaton. You teach, watch, form
 hypotheses about why behavior is happening, and choose interventions; the room responds
 the way the research says rooms respond.
 
@@ -104,6 +104,18 @@ Slow variables set the rule probabilities:
 - Per-student traits: attention regulation, reactivity, sensory sensitivity, peer
   susceptibility, task fit, recovery speed, need for predictability.
 
+### The school day
+
+The day runs 8:30 to 3:00 (390 minutes, one tick per second): arrival, morning meeting,
+a reading block (lesson, independent work, partner work), recess, a math block, lunch
+and recess, read-aloud, art, a science lesson, writing, centers, closing circle and
+dismissal, with transitions of two to five minutes. On-task time and missed instruction
+are measured only in instructional activities. Fatigue builds through lessons and
+recovers at recess and lunch, a student who skipped breakfast improves after lunch, and
+after a full outburst a student is "spent" for roughly an hour, which keeps crises at a
+daily rather than minute-by-minute frequency. Antecedent events, peer provocations and
+lost communication tools arrive at daily rates (a few per student per day).
+
 ### What makes the students more like real ones
 
 - **Two functions each.** Every student has a main function and a second, weaker one,
@@ -144,13 +156,13 @@ Each student has ten learnable behaviors with a strength from 0 to 1. One become
 established at 0.5 and fades below 0.35.
 
 **Pace.** Every change to a behavior is scaled by one learning-speed constant
-(`LEARN_SPEED`, 0.035). At that setting a near-perfect scripted teacher establishes
-"asks for what they need" in a typical student after about 8 daily blocks, and "handles
-changes" after about 15; a reactive teacher builds "pushes back at adults" in about four
-weeks. That range was chosen to sit with acquisition in functional communication
+(`LEARN_SPEED`, 0.0023 per simulated second). At that setting a near-perfect scripted
+teacher establishes "asks for what they need" in a typical student after about 7 school
+days and "supports classmates" after about 14; a reactive teacher builds "pushes back at
+adults" in about four weeks. That range was chosen to sit with acquisition in functional communication
 training (commonly 5 to 20 sessions) and with habit formation taking weeks to months
 (Lally et al., 2010). It is an estimate, not a fit to data. The **Fast learning** switch
-sets the constant to 1 for demonstrations, where a behavior can change within one block.
+sets the constant to 1 for demonstrations, where a behavior can change within one lesson.
 
 | Helpful | Unhelpful |
 | --- | --- |
@@ -205,13 +217,16 @@ read off the cell mix. They are not scripted.
 
 ### Calibration check
 
-`sim-check.js` runs three scripted teachers over six seeds. Typical output:
+`sim-check.js` runs three scripted teachers through a full day over three seeds. Typical output:
 
-| Teacher | Class on-task | Peak incidents | Lesson learned | Problem-behavior habit | Replacement skill |
-| --- | --- | --- | --- | --- | --- |
-| Passive (does nothing) | about 41% | about 6 | about 32% | slightly up | slightly down |
-| Reactive (reprimands, removal, gives in) | about 47% | about 3 | about 36% | up | down |
-| Skilled (antecedent strategies, praise, function-matched responses, morning check-ins) | about 78% | 0 | about 65% | down | up |
+| Teacher | Class on-task | Peak incidents a day | Lessons learned | Student-minutes out of instruction |
+| --- | --- | --- | --- | --- |
+| Passive (does nothing) | about 39% | about 14 | about 28% | 0 |
+| Reactive (reprimands, removal, gives in) | about 48% | about 12 | about 35% | about 70 |
+| Skilled (antecedent strategies, praise, function-matched responses, morning check-ins) | about 76% | 0 | about 68% | about 135 |
+
+These are whole-day figures over three seeds. `node classroom/sim-check.js long` adds a
+20-day run that reports when new behaviors become established.
 
 The reactive teacher gets a quieter room today and a harder one tomorrow, which is the
 trap the simulation is built to make visible.

@@ -65,8 +65,9 @@ main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr
 
 .stage { padding: 0; overflow: hidden; }
 #room { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; }
-.schedule { display: flex; height: 26px; border-top: 1px solid var(--line); position: relative; font-size: 12px; }
+.schedule { display: flex; height: 26px; border-top: 1px solid var(--line); position: relative; font-size: 11px; }
 .schedule div { display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--line); color: var(--muted); overflow: hidden; white-space: nowrap; }
+.schedule div.off { background: color-mix(in srgb, var(--line) 45%, transparent); }
 .schedule div.now { color: var(--ink); font-weight: 700; background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .schedule i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
@@ -174,18 +175,20 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
 <div class="wrap">
   <header class="bar">
     <h1>Automata Classroom</h1>
-    <div class="clock" aria-live="off"><span id="clock">00:00</span> <small>/ 20:00 · <span id="dayNo">Day 1</span> · <span id="actName">Whole-group lesson</span></small></div>
+    <div class="clock" aria-live="off"><span id="clock">8:30</span> <small>to 3:00 · <span id="dayNo">Day 1</span> · <span id="actName">Whole-group lesson</span></small></div>
     <div class="controls">
       <button class="btn primary" id="play" type="button">Start session</button>
       <div class="seg" role="group" aria-label="Speed">
         <button type="button" data-speed="1" aria-pressed="true">1×</button>
-        <button type="button" data-speed="2" aria-pressed="false">2×</button>
         <button type="button" data-speed="4" aria-pressed="false">4×</button>
+        <button type="button" data-speed="16" aria-pressed="false">16×</button>
+        <button type="button" data-speed="60" aria-pressed="false">60×</button>
       </div>
       <label class="check"><input type="checkbox" id="coachOn" checked> Coach notes</label>
       <label class="check"><input type="checkbox" id="showFn"> Show functions</label>
       <label class="check"><input type="checkbox" id="gridsOn"> Show grids</label>
-      <label class="check" title="Off: behaviors change at a realistic pace, over weeks of daily blocks. On: about thirty times faster, for demonstration."><input type="checkbox" id="fastLearn"> Fast learning</label>
+      <label class="check" title="Off: behaviors change at a realistic pace, over weeks of school days. On: a behavior can change within a single lesson, for demonstration."><input type="checkbox" id="fastLearn"> Fast learning</label>
+      <button class="btn" id="skipBtn" type="button" title="Run ahead to the start of the next activity without you teaching">Skip to next activity</button>
       <button class="btn" id="endBtn" type="button">End and debrief</button>
       <button class="btn" id="nextBtn" type="button">Next day</button>
       <button class="btn" id="newBtn" type="button">New class</button>
@@ -253,12 +256,15 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
   <div class="sheet">
     <button class="btn close" type="button" data-close>Close</button>
     <h2 id="helpTitle">Instructions</h2>
-    <p>You are the teacher of eight students for one 20-minute block: a whole-group lesson, independent work, partner work and a closing circle, with a transition between each. Keep students learning, prevent escalation, and work out why each student's behavior happens.</p>
+    <p>You are the teacher of eight students for a full school day, 8:30 to 3:00: arrival, morning meeting, reading, recess, math, lunch and recess, read-aloud, art, science and writing, a closing circle and dismissal, with transitions between. Keep students learning, prevent escalation, and work out why each student's behavior happens.</p>
 
     <h3>Running a session</h3>
     <ul>
       <li>Press <b>Start session</b>. Press it again, or Space, to pause. You can make moves while paused.</li>
-      <li><b>1×, 2×, 4×</b> set the speed. At 1× the block takes about four minutes.</li>
+      <li><b>1×, 4×, 16×, 60×</b> set the speed. One simulated second is one real second of school, shown five times faster at 1×: a whole day takes about 78 minutes at 1×, 20 minutes at 4×, 5 minutes at 16× and just over a minute at 60×. Slow down when something needs you.</li>
+      <li><b>Skip to next activity</b> runs ahead to the next item on the schedule without you teaching. Whatever happens in between still happens.</li>
+      <li>On-task time and missed instruction are counted only during lessons, not during arrival, recess, lunch or dismissal. Recess and lunch let students recover from fatigue, and they are loud and unstructured, which is hard for some.</li>
+      <li>After a full outburst a student is worn out for an hour or so and is unlikely to peak again soon.</li>
       <li><b>End and debrief</b> stops early and shows your results. <b>Next day</b> teaches the same students again with everything they have learned. <b>New class</b> resets them.</li>
     </ul>
 
@@ -300,7 +306,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
       <li><b>Coach notes</b> explain each move against the research. Turn them off to test yourself.</li>
       <li><b>Show functions</b> reveals each student's two functions, which one is pulling hardest now, and what happened before school.</li>
       <li><b>Show grids</b> replaces the characters' desks with the cell grids that drive them.</li>
-      <li><b>Fast learning</b> speeds up how quickly students pick up and lose behaviors, about thirty times. Leave it off for a realistic pace: a new behavior then takes roughly two to four weeks of consistent daily teaching to establish, so one block moves each bar only a little. Use <b>Next day</b> to keep teaching the same class, or the Intervention lab to run many days at once.</li>
+      <li><b>Fast learning</b> makes students pick up and lose behaviors within a single lesson, for demonstration. Leave it off for a realistic pace: a new behavior then takes roughly two to four weeks of consistent daily teaching to establish, so one day moves each bar only a little. Use <b>Next day</b> to keep teaching the same class, or the Intervention lab to run many days at once.</li>
     </ul>
 
     <h3>Students learn from you</h3>
@@ -369,7 +375,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
   <div class="sheet">
     <button class="btn close" type="button" data-close>Close</button>
     <h2 id="aboutTitle">Research basis</h2>
-    <p>This is a practice space for special education teachers in training. Eight fictional students share a self-contained classroom with one teacher and one paraeducator for a 20-minute block. Nothing here is a validated predictive model of any child. It is a teaching model whose rules follow published findings, so that well-supported practice pays off and common mistakes cost what they cost in real rooms.</p>
+    <p>This is a practice space for special education teachers in training. Eight fictional students share a self-contained classroom with one teacher and one paraeducator for a full school day. Nothing here is a validated predictive model of any child. It is a teaching model whose rules follow published findings, so that well-supported practice pays off and common mistakes cost what they cost in real rooms.</p>
 
     <h3>How a student is a cellular automaton</h3>
     <p>Each student is a 14 × 14 grid of cells. A cell is regulated, engaged, off-task, agitated, acting out, or recovering, and changes state each second according to its eight neighbours and the conditions around the student. Engagement and off-task behavior spread locally. Agitation behaves like an excitable medium (Greenberg &amp; Hastings, 1978): below a stress threshold small sparks die out; above it they spread, ignite into acting out, then burn into a refractory recovery state that cannot re-ignite for a while. That produces the calm, trigger, agitation, acceleration, peak, de-escalation and recovery phases of the acting-out cycle (Colvin &amp; Scott, 2015) without scripting them. Cells on the edge of a grid read cells from the neighbouring desk, which is how peer influence travels.</p>

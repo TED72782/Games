@@ -134,7 +134,7 @@
 
   // ---------- test ----------
   const testCfg = { a: '', b: '', students: 'all', when: 'escalate', mode: 'moment', window: 120, days: 1, precision: 'standard', background: 'none' };
-  const PRECISION = { quick: { moment: 15, policy: 4 }, standard: { moment: 30, policy: 8 }, thorough: { moment: 60, policy: 16 } };
+  const PRECISION = { quick: { moment: 15, policy: 3 }, standard: { moment: 30, policy: 6 }, thorough: { moment: 60, policy: 12 } };
   function optionsFor(includeNothing) {
     const ind = Object.keys(M.ACTIONS), cls = Object.keys(M.CLASS_ACTIONS).filter(k => k !== 'gbg');
     return (includeNothing ? '<option value="">Doing nothing</option>' : '') +
@@ -156,7 +156,7 @@
       field('tMode', 'Test type', '<select id="tMode">' + sel('<option value="moment">One moment, then follow what happens</option><option value="policy">Every time it happens, over whole days</option>', t.mode) + '</select>') +
       (t.mode === 'moment'
         ? field('tWin', 'Follow for', '<select id="tWin">' + sel('<option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option>', String(t.window)) + '</select>')
-        : field('tDays', 'Days', '<select id="tDays">' + sel('<option value="1">1 day</option><option value="3">3 days</option><option value="5">5 days (a week)</option><option value="10">10 days</option><option value="20">20 days (a month)</option>', String(t.days)) + '</select>')) +
+        : field('tDays', 'Days', '<select id="tDays">' + sel('<option value="1">1 day</option><option value="3">3 days</option><option value="5">5 days (a week)</option><option value="10">10 days (slow to run)</option>', String(t.days)) + '</select>')) +
       field('tBg', 'Rest of the teaching', '<select id="tBg">' + sel(Object.keys(M.POLICIES).map(k => '<option value="' + k + '">' + M.POLICIES[k].label + '</option>').join(''), t.background) + '</select>') +
       field('tPrec', 'Precision', '<select id="tPrec">' + sel('<option value="quick">Quick</option><option value="standard">Standard</option><option value="thorough">Thorough (slower)</option>', t.precision) + '</select>') +
       '</div><div class="actions"><button class="btn primary" type="button" id="tRun">Run test</button><button class="btn" type="button" id="tCancel" hidden>Cancel</button>' +

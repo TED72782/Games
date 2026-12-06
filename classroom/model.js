@@ -14,19 +14,39 @@
   const REG = 0, ENG = 1, OFF = 2, AGI = 3, ACT = 4, REC = 5;
   const STATE_NAMES = ['Regulated', 'Engaged', 'Off-task', 'Agitated', 'Acting out', 'Recovering'];
 
+  // inst: counts as instructional time (on-task and missed instruction are measured only
+  // there). rest: fatigue recovers. teach: how much lesson content the activity carries.
   const ACTIVITIES = {
-    whole: { name: 'Whole-group lesson', demand: 0.5, difficulty: 0.5, structure: 0.6, led: 1, noise: 0.12, peer: 0.6, still: 1, teach: 1 },
-    seat: { name: 'Independent work', demand: 0.8, difficulty: 0.62, structure: 0.4, led: 0.25, noise: 0.08, peer: 0.8, still: 1, teach: 1 },
-    group: { name: 'Partner work', demand: 0.6, difficulty: 0.5, structure: 0.45, led: 0.5, noise: 0.3, peer: 1.3, still: 0.6, teach: 0.9 },
-    close: { name: 'Closing circle', demand: 0.25, difficulty: 0.3, structure: 0.55, led: 0.9, noise: 0.2, peer: 0.9, still: 0.8, teach: 0.5 },
-    trans: { name: 'Transition', demand: 0.2, difficulty: 0.2, structure: 0.12, led: 0.3, noise: 0.4, peer: 1.3, still: 0, teach: 0 },
-    move: { name: 'Movement break', demand: 0, difficulty: 0, structure: 0.5, led: 1, noise: 0.3, peer: 0.5, still: 0, teach: 0 }
+    arrive: { name: 'Arrival', demand: 0.1, difficulty: 0.1, structure: 0.25, led: 0.3, noise: 0.3, peer: 1.2, still: 0.3, teach: 0, inst: false },
+    meet: { name: 'Morning meeting', demand: 0.25, difficulty: 0.3, structure: 0.55, led: 0.9, noise: 0.2, peer: 0.9, still: 0.8, teach: 0.5, inst: true },
+    whole: { name: 'Whole-group lesson', demand: 0.5, difficulty: 0.5, structure: 0.6, led: 1, noise: 0.12, peer: 0.6, still: 1, teach: 1, inst: true },
+    seat: { name: 'Independent work', demand: 0.8, difficulty: 0.62, structure: 0.4, led: 0.25, noise: 0.08, peer: 0.8, still: 1, teach: 1, inst: true },
+    group: { name: 'Partner work', demand: 0.6, difficulty: 0.5, structure: 0.45, led: 0.5, noise: 0.3, peer: 1.3, still: 0.6, teach: 0.9, inst: true },
+    quiet: { name: 'Read-aloud', demand: 0.2, difficulty: 0.25, structure: 0.6, led: 1, noise: 0.08, peer: 0.5, still: 0.9, teach: 0.5, inst: true },
+    specials: { name: 'Art', demand: 0.35, difficulty: 0.3, structure: 0.45, led: 0.4, noise: 0.3, peer: 1.1, still: 0.4, teach: 0.4, inst: true },
+    close: { name: 'Closing circle', demand: 0.25, difficulty: 0.3, structure: 0.55, led: 0.9, noise: 0.2, peer: 0.9, still: 0.8, teach: 0.5, inst: true },
+    trans: { name: 'Transition', demand: 0.2, difficulty: 0.2, structure: 0.12, led: 0.3, noise: 0.4, peer: 1.3, still: 0, teach: 0, inst: true },
+    recess: { name: 'Recess', demand: 0, difficulty: 0, structure: 0.2, led: 0, noise: 0.3, peer: 1.4, still: 0, teach: 0, inst: false, rest: true },
+    lunch: { name: 'Lunch', demand: 0, difficulty: 0, structure: 0.3, led: 0, noise: 0.45, peer: 1.3, still: 0.5, teach: 0, inst: false, rest: true },
+    dismiss: { name: 'Pack up and dismissal', demand: 0.15, difficulty: 0.1, structure: 0.2, led: 0.3, noise: 0.4, peer: 1.3, still: 0, teach: 0, inst: false },
+    move: { name: 'Movement break', demand: 0, difficulty: 0, structure: 0.5, led: 1, noise: 0.3, peer: 0.5, still: 0, teach: 0, inst: true }
   };
-  const SCHEDULE = [
-    ['whole', 0, 300], ['trans', 300, 330], ['seat', 330, 720], ['trans', 720, 750],
-    ['group', 750, 1050], ['trans', 1050, 1080], ['close', 1080, 1200]
+  // A full elementary school day, 8:30 to 3:00 (390 minutes). One tick is one second.
+  const DAY_START = 8 * 3600 + 30 * 60;
+  const PLAN = [
+    ['arrive', 15, 'Arrival and unpacking'], ['meet', 15, 'Morning meeting'],
+    ['whole', 20, 'Reading lesson'], ['trans', 2], ['seat', 25, 'Reading: independent work'], ['trans', 2], ['group', 20, 'Reading: partner work'], ['trans', 3],
+    ['recess', 18, 'Morning recess'], ['trans', 3],
+    ['whole', 20, 'Math lesson'], ['trans', 2], ['seat', 25, 'Math: independent work'], ['trans', 2], ['group', 18, 'Math: partner games'], ['trans', 5],
+    ['lunch', 30, 'Lunch'], ['recess', 20, 'Lunch recess'], ['trans', 5],
+    ['quiet', 15, 'Read-aloud'], ['specials', 40, 'Art'], ['trans', 3],
+    ['whole', 20, 'Science lesson'], ['trans', 2], ['seat', 25, 'Writing: independent work'], ['trans', 2], ['group', 18, 'Centers with a partner'],
+    ['close', 10, 'Closing circle'], ['dismiss', 5, 'Pack up and dismissal']
   ];
-  const SESSION_LEN = 1200;
+  const SCHEDULE = [];
+  { let t = 0; for (const p of PLAN) { SCHEDULE.push([p[0], t, t + p[1] * 60, p[2] || 'Transition']); t += p[1] * 60; } }
+  const SESSION_LEN = SCHEDULE[SCHEDULE.length - 1][2];
+  const clock = t => { const x = DAY_START + Math.floor(t), h = Math.floor(x / 3600) % 24, m = Math.floor(x / 60) % 60; return ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0'); };
 
   const FUNCTIONS = {
     attention: 'Attention', escape: 'Escape from task', tangible: 'Access to item', sensory: 'Sensory'
@@ -133,6 +153,7 @@
     { a: 7, b: 0, v: -1, victim: 0, text: 'Sam is drumming and bumping the desk right beside Maya' },
     { a: 4, b: 5, v: -1, victim: 5, text: 'Mateo reaches over and touches Priya\'s things' }
   ];
+  const FRICTION = RELATIONS.filter(x => x.v < 0);
   const REL = ROSTER.map(() => ROSTER.map(() => 0));
   RELATIONS.forEach(r => { REL[r.a][r.b] = REL[r.b][r.a] = r.v; });
 
@@ -202,17 +223,21 @@
   //   - rapport with the teacher and fatigue.
   const ROUTE_LABEL = { direct: 'what the teacher does', social: 'watching classmates', env: 'the conditions in the room' };
   // How much one 20-minute block moves a behavior. At 1 a behavior can become established
-  // in a single block, which is useful for demonstration and far faster than life. The
+  // in a single block, which is useful for demonstration and far faster than life (it was
+  // set for a 20-minute block; a day is now about twenty times longer). The
   // default puts a new behavior about two to four weeks of consistent daily teaching away,
   // in line with acquisition in functional communication training (often 5 to 20 sessions)
   // and the weeks-to-months range for habits (Lally et al., 2010). It is still an estimate.
-  const LEARN_SPEED = 0.035;
+  const LEARN_SPEED = 0.0023;
   function level(s, k) { return k === 'ask' ? s.alt : k === 'actout' ? s.h : s.L[k]; }
 
+  const SIDES = ['L', 'R', 'U', 'D'];
+  const NO_MODS = Object.freeze({ noise: 1, demand: 1, gap: 0, prox: 0, peers: 1, predict: 0, calm: 0, engage: 0, choice: 0, item: 0, sensory: 0 });
+  const CE = new Uint8Array([0, 1, 0, 0, 0, 0, 0]), CO = new Uint8Array([0, 0, 1, 0, 0, 0, 0]), CA = new Uint8Array([0, 0, 0, 1, 2, 0, 0]);
   function rng32(seed) {
-    let a = seed >>> 0;
+    let a = seed | 0;
     const f = function () {
-      a = (a + 0x6D2B79F5) >>> 0;
+      a = (a + 0x6D2B79F5) | 0;
       let t = a;
       t = Math.imul(t ^ (t >>> 15), t | 1);
       t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -228,7 +253,8 @@
     this.seed = opts.seed || 1;
     this.rand = rng32(this.seed);
     this.erand = rng32((this.seed * 7919 + 13) >>> 0);   // classroom events, kept apart so test branches share them
-    this.t = 0;
+    this.t = Math.max(0, Math.min(SESSION_LEN - 1, opts.start || 0));
+    this.t0 = this.t;
     this.day = opts.day || 1;
     this.learnSpeed = opts.learnSpeed == null ? LEARN_SPEED : opts.learnSpeed;
     this.learnEvents = [];
@@ -236,11 +262,11 @@
     this.students = ROSTER.map((r, i) => {
       const s = {
         id: i, def: r, name: r.name, fn: r.fn, fn2: r.fn2, w2: r.w2, tr: Object.assign({}, r.tr),
-        cells: new Uint8Array(CELLS), next: new Uint8Array(CELLS),
+        cells: new Uint8Array(CELLS), next: new Uint8Array(CELLS), pad: new Uint8Array((N + 2) * (N + 2)).fill(6),
         fr: [0.6, 0.3, 0.1, 0, 0, 0], raw: [0, 0, 0, 0, 0, 0],
         h: r.h, h0: r.h, alt: r.alt, alt0: r.alt,
         m: 0.15, m2: 0.1, need: 0.15, lead: r.fn, reqFn: r.fn, base: 0, setting: null, settingMet: false, settingKnown: false,
-        commOut: false, know: 0, acad: 0, chal: 0.3, audience: 0, lastLaugh: -9999, pulse: 0, burst: 0, fatigue: 0, rapport: 0.5, stress: 0,
+        commOut: false, spent: 0, reqAfter: 0, reqMissed: 0, know: 0, acad: 0, chal: 0.3, audience: 0, lastLaugh: -9999, pulse: 0, burst: 0, fatigue: 0, rapport: 0.5, stress: 0,
         phase: 'calm', lastEsc: -9999, lastPeak: -9999, lastSaid: -9999, lastRec: -9999, incidents: 0, needsDebrief: false,
         lastA: null, lastATime: -9999, behavior: r.beh.on,
         until: { scaffold: 0, choice: 0, hp: 0, calm: 0, ignore: 0, brk: 0, away: 0, item: 0, noAud: 0 },
@@ -283,7 +309,9 @@
     this.flags = { precorrect: 0, warning: 0, quiet: 0, gbg: false, moveUntil: 0 };
     this.otrPulse = 0;
     this.noise = 0.1; this.spike = 0;
-    this.actKey = 'whole';
+    this.segI = SCHEDULE.findIndex(g => this.t < g[2]);
+    this.actKey = SCHEDULE[this.segI][0]; this.label = SCHEDULE[this.segI][3];
+    this.onSum = 0; this.instTicks = 0;
     this.log = [];      // {t, kind:'action'|'event'|'obs', sid, text, tone, coach}
     this.abc = [];      // {t, sid, a, b, c}
     this.history = [];  // class on-task per tick
@@ -303,7 +331,7 @@
       s.nb.R = c < 3 ? this.students[this.seats[k + 1]] : null;
       s.nb.U = r > 0 ? this.students[this.seats[k - 4]] : null;
       s.nb.D = r < 1 ? this.students[this.seats[k + 4]] : null;
-      for (const side of ['L', 'R', 'U', 'D']) s.nbRel[side] = s.nb[side] ? REL[s.id][s.nb[side].id] : 0;
+      for (const side of SIDES) s.nbRel[side] = s.nb[side] ? REL[s.id][s.nb[side].id] : 0;
     }
   };
   Sim.prototype.swapSeats = function (a, b) {
@@ -342,7 +370,7 @@
   // Desk neighbours learn from what they watch happen to this student.
   Sim.prototype.vicarious = function (s, k, d, why) {
     if (s.inCalm) return;
-    for (const side of ['L', 'R', 'U', 'D']) {
+    for (const side of SIDES) {
       const o = s.nb[side];
       if (!o || o.inCalm || this.t < o.until.away) continue;
       // What the observer's cells on the edge facing this student are doing decides how
@@ -415,7 +443,7 @@
     if (!live) return 'none';
     if (wasRequest) {
       s.alt = clamp(s.alt + 0.12 * up('ask'), 0, 1); s.h = clamp(s.h - 0.04 * down('actout'), 0.05, 1);
-      s.requesting = 0; this.stats.honored++; this.stats.reinforcedAppropriate++;
+      s.requesting = 0; s.reqMissed = Math.max(0, s.reqMissed - 2); s.reqAfter = 0; this.stats.honored++; this.stats.reinforcedAppropriate++;
       s.why.ask = 'Asked appropriately and it worked.'; s.why.actout = 'Asking now works better than acting out.';
       this.vicarious(s, 'ask', 0.03, 'Watched ' + s.name + ' ask appropriately and get a response.');
       return 'request';
@@ -464,7 +492,7 @@
           if (this.flags.gbg) convert(this, s, REG, ENG, 0.15);
           // A classmate who has just been praised for working is not an audience for a while.
           s.until.noAud = this.t + 90;
-          if (['L', 'R', 'U', 'D'].some(k => s.nb[k] && s.nb[k].audience > 0.25 && problemLevel(s.nb[k]) > 0.35))
+          if (SIDES.some(k => s.nb[k] && s.nb[k].audience > 0.25 && problemLevel(s.nb[k]) > 0.35))
             coach += ' It also takes away part of the audience for the classmate next to ' + s.name + '.';
         }
         break;
@@ -694,8 +722,8 @@
   ];
 
   Sim.prototype.modsFor = function (s) {
+    if (!s.mods.length) return NO_MODS;
     const m = { noise: 1, demand: 1, gap: 0, prox: 0, peers: 1, predict: 0, calm: 0, engage: 0, choice: 0, item: 0, sensory: 0 };
-    if (!s.mods.length) return m;
     s.mods = s.mods.filter(x => x.until > this.t);
     for (const x of s.mods) {
       const v = x.v, g = k => v[k] || 0;
@@ -836,11 +864,11 @@
   // Follows a set of students through one future and reports every metric, per student.
   function Tracker(sim, ids, mode) {
     this.ids = ids; this.mode = mode; this.n = 0;
-    this.nb = ids.map(id => { const s = sim.students[id]; return ['L', 'R', 'U', 'D'].map(k => s.nb[k]).filter(Boolean).map(o => o.id); });
+    this.nb = ids.map(id => { const s = sim.students[id]; return SIDES.map(k => s.nb[k]).filter(Boolean).map(o => o.id); });
     this.L0 = ids.map(id => LEARN_KEYS.map(k => level(sim.students[id], k)));
     this.r0 = ids.map(id => sim.students[id].rapport);
     this.k0 = ids.map(id => sim.students[id].acad + sim.students[id].know);
-    this.acc = ids.map(() => ({ on: 0, agi: 0, off: 0, lost: 0, need: 0, nbOn: 0, nbAgi: 0, nbN: 0, peaks: 0, epSum: 0, epN: 0 }));
+    this.acc = ids.map(() => ({ on: 0, agi: 0, off: 0, lost: 0, need: 0, nbOn: 0, nbAgi: 0, nbN: 0, peaks: 0, epSum: 0, epN: 0, pres: 0 }));
     this.ep = ids.map(id => { const s = sim.students[id]; return s.fr[AGI] + s.fr[ACT] > 0.08 ? 0 : -1; });
     this.prev = ids.map(id => sim.students[id].phase);
     this.noise = 0;
@@ -849,7 +877,7 @@
     this.n++; this.noise += sim.noise;
     this.ids.forEach((id, i) => {
       const s = sim.students[id], a = this.acc[i], f = s.fr, ag = f[AGI] + f[ACT];
-      if (excused(sim, s)) a.lost++; else { a.on += f[ENG] + 0.5 * f[REG]; a.off += f[OFF]; }
+      if (sim.activity().inst) { if (excused(sim, s)) a.lost++; else { a.pres++; a.on += f[ENG] + 0.5 * f[REG]; a.off += f[OFF]; } }
       a.agi += ag; a.need += s.need;
       if (s.phase === 'peak' && this.prev[i] !== 'peak') a.peaks++;
       this.prev[i] = s.phase;
@@ -861,7 +889,7 @@
   Tracker.prototype.result = function (sim, days) {
     const n = Math.max(1, this.n), per = {};
     this.ids.forEach((id, i) => {
-      const s = sim.students[id], a = this.acc[i], present = Math.max(1, n - a.lost), r = {};
+      const s = sim.students[id], a = this.acc[i], present = Math.max(1, a.pres), r = {};
       if (this.ep[i] >= 0) { a.epSum += this.ep[i]; a.epN++; }
       r.on = 100 * a.on / present; r.off = 100 * a.off / present; r.agi = 100 * a.agi / n; r.need = 100 * a.need / n;
       r.settle = a.epN ? a.epSum / a.epN : NaN;
@@ -900,9 +928,12 @@
     if (cfg.mode === 'moment') {
       const W = cfg.window; let run = 0, work = 0;
       while (trials.length < cfg.trials && run < cfg.trials * 6) {
-        const sim = new Sim({ seed: (cfg.seed || 777) + 1009 * run++, learnSpeed: cfg.learnSpeed }); sim.quiet = true;
-        let prev = watch(sim), next = 30, per = 0;
-        while (!sim.done && sim.t < SESSION_LEN - W && per < 3 && trials.length < cfg.trials) {
+        // Each run starts somewhere different in the school day.
+        const segs = SCHEDULE.filter(g => cfg.when === 'transition' ? g[0] === 'trans' : ACTIVITIES[g[0]].inst && g[0] !== 'trans'), g0 = segs[Math.floor(br() * segs.length)];
+        const start = cfg.when === 'transition' ? Math.max(0, g0[1] - 150) : g0[1] + Math.floor(br() * Math.max(1, g0[2] - g0[1] - 300));
+        const sim = new Sim({ seed: (cfg.seed || 777) + 1009 * run++, learnSpeed: cfg.learnSpeed, start: start }); sim.quiet = true;
+        let prev = watch(sim), next = start + 30, per = 0;
+        while (!sim.done && sim.t < SESSION_LEN - W && sim.t < start + 1500 && per < 3 && trials.length < cfg.trials) {
           bg(sim); sim.step(); work++;
           let hit = sim.t >= next ? hitIn(sim, prev) : null;
           if (Array.isArray(hit)) hit = hit.length ? hit[Math.floor(br() * hit.length)] : null;
@@ -998,25 +1029,32 @@
       who ? 'One-to-one adult support steadies a student. Plan to fade it: constant adult proximity can build dependence and separate students from peers (Giangreco et al., 1997).' : '');
   };
 
-  function neighborCell(sim, s, x, y, couple) {
-    // Returns state of cell (x,y); off-grid cells come from the desk neighbour on that side.
-    if (x >= 0 && x < N && y >= 0 && y < N) return s.cells[y * N + x];
-    let side = null;
-    if (y >= 0 && y < N) side = x < 0 ? 'L' : 'R';
-    else if (x >= 0 && x < N) side = y < 0 ? 'U' : 'D';
-    const o = side && s.nb[side], rl = side ? s.nbRel[side] : 0;
-    // Friends pull each other along more, in both directions. Students in friction do not
-    // pick up each other's engagement.
-    if (!o || o.isolated || sim.rand() > couple * o.peerOut * (rl > 0 ? 1.5 : 1)) return -1;
-    const c = o.cells[((y + N) % N) * N + ((x + N) % N)];
-    if (rl < 0 && c === ENG) return -1;
-    if (c === OFF && sim.flags.gbg && sim.rand() < 0.5) return -1;
-    return c;
+  // The automaton is stepped on a 16x16 padded copy of the grid. The one-cell border holds
+  // what leaks in from the desk neighbour on each side (state 6 means nothing).
+  const PW = N + 2, NONE = 6;
+  function buildPad(sim, s, couple) {
+    const p = s.pad, c = s.cells, gbg = sim.flags.gbg, R = sim.rand;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) p[(y + 1) * PW + x + 1] = c[y * N + x];
+    for (let q = 0; q < 4; q++) {
+      const side = SIDES[q], o = s.nb[side], rl = s.nbRel[side];
+      // Friends pull each other along more, in both directions. Students in friction do
+      // not pick up each other's engagement.
+      const pr = !o || o.isolated || couple <= 0 ? 0 : couple * o.peerOut * (rl > 0 ? 1.5 : 1);
+      for (let i = 0; i < N; i++) {
+        const at = q === 0 ? (i + 1) * PW : q === 1 ? (i + 1) * PW + N + 1 : q === 2 ? i + 1 : (N + 1) * PW + i + 1;
+        let v = NONE;
+        if (pr > 0 && R() < pr) {
+          v = o.cells[q === 0 ? i * N + N - 1 : q === 1 ? i * N : q === 2 ? (N - 1) * N + i : i];
+          if ((rl < 0 && v === ENG) || (v === OFF && gbg && R() < 0.5)) v = NONE;
+        }
+        p[at] = v;
+      }
+    }
   }
 
   Sim.prototype.stepStudent = function (s, act) {
     const t = this.t, tr = s.tr, U = s.until, T = this.teacher;
-    if (t < U.away) { s.isolated = true; s.lostTicks++; s.ticks++; return; }
+    if (t < U.away) { s.isolated = true; if (act.inst) { s.lostTicks++; s.ticks++; this.stats.lostTicks++; } return; }
     if (U.away && t === U.away) { s.cells.fill(REG); s.m = 0.2; s.m2 = 0.1; s.pulse = 0; U.away = 0; this.note('obs', s.id, s.name + ' is back from the office.', 'ok'); }
     const mod = this.modsFor(s);
     s.peerOut = mod.peers; s.predictMod = mod.predict; s.modExcused = mod.demand <= 0.25 || mod.item >= 0.75;
@@ -1038,7 +1076,7 @@
     // Desk neighbours: who is disruptive, who is working, and who this student is close to
     // or in friction with.
     let nbBad = 0, nbGood = 0, nbHelp = 0, relStress = 0, relCalm = 0;
-    for (const side of ['L', 'R', 'U', 'D']) {
+    for (const side of SIDES) {
       const o = s.nb[side];
       if (!o || o.inCalm || t < o.until.away || s.inCalm) continue;
       const hotO = o.phase === 'accel' || o.phase === 'peak';
@@ -1062,7 +1100,7 @@
     s.lead = s.w2 * s.m2 > s.m ? s.fn2 : s.fn;
     s.need = Math.max(s.m, s.w2 * s.m2);
     s.pulse *= 0.985; s.burst *= 0.975;
-    s.fatigue = clamp(s.fatigue + 0.0005 * act.demand * (1 - 0.4 * L.persist), 0, 1);
+    s.fatigue = clamp(s.fatigue + (act.rest ? -0.0012 : 0.00012 * act.demand * (1 - 0.4 * L.persist)), 0, 1);
     const stress = clamp(s.need * (0.3 + 0.7 * s.h) + 0.35 * noise * tr.sens + s.pulse + s.burst + s.base + relStress + (s.commOut && s.need > 0.35 ? 0.06 : 0), 0, 1.3);
     s.stress = stress;
     const calm = clamp((t < U.calm ? 0.6 : 0) + (s.inCalm ? 0.7 : 0) + (onBreak ? 0.4 : 0) + (hp ? 0.15 : 0) + (t < s.selfCalmUntil ? 0.45 : 0) + mod.calm + relCalm, 0, 1);
@@ -1083,7 +1121,11 @@
     if (onBreak || s.inCalm || hasItem || s.modExcused) instr = 0;
     instr = clamp(instr, 0, 1.1);
 
-    const beta = 0.045 * Math.max(0, stress - 0.15) * react;
+    // After a crisis a student is worn out for a good while: a second full outburst within
+    // the hour is much less likely (the recovery phase in Colvin & Scott, 2015).
+    s.spent *= 0.9998;
+    const fresh = 1 - 0.9 * s.spent;
+    const beta = 0.045 * Math.max(0, stress - 0.15) * react * fresh;
     const calmRate = Math.max(0.02, 0.055 + 0.10 * calm + 0.03 * L.selfcalm - 0.02 * stress);
     const accel = 0.05 + 0.06 * tr.react;
     const burn = 0.03 + 0.02 * tr.recov;
@@ -1094,7 +1136,7 @@
     const reengage = (0.01 + 0.06 * instr) * (1 - 0.3 * L.avoid) + ((onBreak || s.inCalm) ? 0.05 : 0);
     const couple = s.inCalm ? 0 : clamp(0.5 * tr.social * act.peer * (1 + 0.8 * L.copy) * mod.peers, 0, 0.95);
 
-    if (this.rand() < 0.025 * Math.max(0, stress - 0.15) * react) seedBlob(this, s, 5);
+    if (this.rand() < 0.025 * Math.max(0, stress - 0.15) * react * fresh) seedBlob(this, s, 5);
 
     // Slow learning from the conditions the student sits in.
     const calmPhase = s.phase === 'calm' || s.phase === 'trigger';
@@ -1113,16 +1155,16 @@
       s.waiting = s.has.depend && !withPara && prox < 0.3 && calmPhase && fE < 0.4;
     }
 
-    const c = s.cells, nx = s.next, R = this.rand;
+    buildPad(this, s, couple);
+    const c = s.cells, nx = s.next, R = this.rand, pd = s.pad;
     for (let y = 0; y < N; y++) {
       for (let x = 0; x < N; x++) {
-        let nE = 0, nO = 0, nA = 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          if (!dx && !dy) continue;
-          const v = neighborCell(this, s, x + dx, y + dy, couple);
-          if (v === ENG) nE++; else if (v === OFF) nO++; else if (v === AGI) nA++; else if (v === ACT) nA += 2;
-        }
-        const k = y * N + x, cur = c[k], r = R();
+        const k = y * N + x, q = (y + 1) * PW + x + 1;
+        const a0 = pd[q - PW - 1], a1 = pd[q - PW], a2 = pd[q - PW + 1], a3 = pd[q - 1], a4 = pd[q + 1], a5 = pd[q + PW - 1], a6 = pd[q + PW], a7 = pd[q + PW + 1];
+        const nE = CE[a0] + CE[a1] + CE[a2] + CE[a3] + CE[a4] + CE[a5] + CE[a6] + CE[a7];
+        const nO = CO[a0] + CO[a1] + CO[a2] + CO[a3] + CO[a4] + CO[a5] + CO[a6] + CO[a7];
+        const nA = CA[a0] + CA[a1] + CA[a2] + CA[a3] + CA[a4] + CA[a5] + CA[a6] + CA[a7];
+        const cur = c[k], r = R();
         let out = cur;
         if (cur === REG) {
           const pA = beta * nA, pE = 0.004 + instr * (0.025 + 0.042 * nE), pO = 0.5 * offBase + 2 * offSpread * nO;
@@ -1172,7 +1214,7 @@
     else if (f[REC] > 0.1 && recent) ph = 'recovery';
     else if ((s.stress * s.tr.react > 0.2 || s.pulse > 0.12) && agi > 0.025) ph = 'trigger';
     else ph = 'calm';
-    if (ph === 'agitation' || ph === 'accel' || ph === 'peak') { s.lastEsc = t; if (t - s.transStart < 60) s.transBad = true; }
+    if (ph === 'agitation' || ph === 'accel' || ph === 'peak') { s.lastEsc = t; if (this.actKey === 'trans' || t - s.transStart < 60) s.transBad = true; }
     if (ph !== prev) {
       if (ph === 'calm' && prev === 'agitation' && t - s.lastPeak > 200 && t - s.lastSettle > 60) { s.lastSettle = t; this.learn(s, 'selfcalm', 0.025, 'Settled without things escalating.'); }
       if (ph === 'peak' && t - s.lastPeak > 90) this.learn(s, 'selfcalm', -0.02);
@@ -1183,7 +1225,7 @@
     }
     const B = s.def.beh;
     if (ph !== prev) {
-      if (ph === 'peak') { s.needsDebrief = true; if (t - s.lastPeak > 90) { s.incidents++; this.stats.incidents++; } const fresh = t - s.lastPeak > 90; s.lastPeak = t; if (fresh) this.note('obs', s.id, s.name + ' is at peak: ' + B.peak + '.', 'warn'); }
+      if (ph === 'peak') { s.needsDebrief = true; s.spent = 1; if (t - s.lastPeak > 90) { s.incidents++; this.stats.incidents++; } const fresh = t - s.lastPeak > 90; s.lastPeak = t; if (fresh) this.note('obs', s.id, s.name + ' is at peak: ' + B.peak + '.', 'warn'); }
       else if (ph === 'agitation' && (prev === 'calm' || prev === 'trigger') && t - s.lastSaid > 45 && !s.def.comm.quiet) { s.lastSaid = t; this.note('obs', s.id, s.name + ' looks agitated: ' + B.agi + '.', 'ok'); }
       else if (ph === 'accel' && prev !== 'peak' && prev !== 'deesc' && t - s.lastSaid > 30) { s.lastSaid = t; this.note('obs', s.id, s.name + ' is escalating: ' + B.acc + '.', 'warn'); }
       else if (ph === 'recovery' && s.needsDebrief && t - s.lastRec > 200) { s.lastRec = t; this.note('obs', s.id, s.name + ' is recovering. A short debrief is possible now.', 'ok'); }
@@ -1196,8 +1238,9 @@
 
     // Replacement behavior: the student asks for what they need instead of acting out.
     if (s.requesting) {
-      if (t >= s.requesting) { s.requesting = 0; s.alt = clamp(s.alt - 0.03 * this.learnSpeed, 0, 1); this.stats.missed++; this.note('obs', s.id, s.name + '\'s request went unanswered.', 'warn', 'Requests that get no response fade, and the old behavior comes back.'); }
-    } else if (!ex && !s.commOut && s.need > 0.42 && (ph === 'calm' || ph === 'trigger' || ph === 'agitation') && this.rand() < 0.02 * s.alt) {
+      if (t >= s.requesting) { s.requesting = 0; s.alt = clamp(s.alt - 0.03 * this.learnSpeed, 0, 1); this.stats.missed++; s.reqMissed++; s.reqAfter = t + Math.min(1800, 240 * s.reqMissed);   // a student who is not answered asks less and less
+        this.note('obs', s.id, s.name + '\'s request went unanswered.', 'warn', 'Requests that get no response fade, and the old behavior comes back.'); }
+    } else if (!ex && !s.commOut && t >= s.reqAfter && s.need > 0.42 && (ph === 'calm' || ph === 'trigger' || ph === 'agitation') && this.rand() < 0.02 * s.alt) {
       s.requesting = t + 20 + Math.round(10 * s.def.comm.verbal); s.reqFn = s.lead;   // quieter ways of asking are easier to miss
       this.note('obs', s.id, s.name + ' is asking appropriately: ' + (s.reqFn === s.fn ? B.req : s.def.req2) + '.', 'good');
     }
@@ -1209,7 +1252,7 @@
     s.audience = 0;
     if (wA && !s.inCalm && !ex) {
       let aud = 0; const fans = [];
-      for (const side of ['L', 'R', 'U', 'D']) {
+      for (const side of SIDES) {
         const o = s.nb[side];
         if (!o || o.inCalm || t < o.until.away) continue;
         const a = (o.fr[OFF] + o.fr[AGI] + 0.3 * o.fr[REG]) * o.tr.social * (s.nbRel[side] > 0 ? 1.6 : s.nbRel[side] < 0 ? 0.5 : 1) * (t < o.until.noAud ? 0.2 : 1) * o.peerOut;
@@ -1217,7 +1260,7 @@
       }
       s.audience = clamp(aud * act.peer * (this.flags.gbg ? 0.4 : 1) * s.peerOut, 0, 1);
       const showy = ph === 'agitation' || ph === 'accel' || f[OFF] > 0.45;
-      if (showy && fans.length && t - s.lastLaugh > 75 && this.rand() < 0.016 * s.audience * (0.4 + 0.6 * s.tr.loud)) {
+      if (showy && fans.length && t - s.lastLaugh > 300 && this.rand() < 0.0015 * s.audience * (0.4 + 0.6 * s.tr.loud)) {
         const mk = mKey(s, 'attention');
         s.lastLaugh = t; this.stats.peerReinforced++;
         s.h = clamp(s.h + 0.014 * (0.4 + 1.2 * s[mk]) * wA * this.learnRate(s, 'actout', 1, 'social'), 0.05, 1);
@@ -1234,7 +1277,7 @@
     // activity that teaches something (Vygotsky, 1978; Gettinger & Seibert, 2002).
     if (!ex) {
       const fit = clamp(1 - Math.abs(s.chal - 0.3) / 0.7, 0.2, 1);
-      s.know = clamp(s.know + 0.0015 * f[ENG] * fit * act.teach * (1 + 0.4 * Math.min(1, this.otrPulse) * act.led) * (1 - 0.3 * s.fatigue) * (1 - 0.5 * s.know), 0, 1);
+      s.know = clamp(s.know + 0.00013 * f[ENG] * fit * act.teach * (1 + 0.4 * Math.min(1, this.otrPulse) * act.led) * (1 - 0.3 * s.fatigue) * (1 - 0.5 * s.know), 0, 1);
     }
     if (s.firstThen && !ex) {
       if (f[ENG] > 0.45) s.firstThen.earned++;
@@ -1250,7 +1293,7 @@
     }
     if (this.para.id === s.id && t % 30 === 0) { convert(this, s, OFF, REG, 0.3); }
     s.copyOf = null;
-    for (const side of ['L', 'R', 'U', 'D']) {
+    for (const side of SIDES) {
       const o = s.nb[side];
       if (!o || o.inCalm || s.inCalm || t < o.until.away) continue;
       if (s.has.copy && o.fr[OFF] > 0.4 && s.copyOf == null) s.copyOf = o.id;
@@ -1261,6 +1304,7 @@
     }
     this.checkLearning(s);
 
+    if (!act.inst) return 0;
     s.ticks++;
     if (ex) { s.lostTicks++; this.stats.lostTicks++; return 0; }
     const on = f[ENG] + 0.5 * f[REG];
@@ -1272,7 +1316,7 @@
     if (this.done) return;
     const t = this.t, T = this.teacher;
     // Schedule
-    for (const seg of SCHEDULE) if (t === seg[1] && seg[0] !== this.actKey) this.changeActivity(seg[0]);
+    if (t >= SCHEDULE[this.segI][2] && this.segI < SCHEDULE.length - 1) { this.segI++; this.changeActivity(SCHEDULE[this.segI][0], SCHEDULE[this.segI][3]); }
     const act = this.activity();
     if (act.led >= 0.5 && act !== ACTIVITIES.move) this.stats.ledTicks++;
 
@@ -1286,7 +1330,7 @@
     this.noise = clamp(act.noise * (t < this.flags.quiet ? 0.5 : 1) + this.spike + loud * 0.35, 0, 1);
 
     // Function-relevant antecedents arrive now and then.
-    if (t > 20 && act !== ACTIVITIES.move && this.erand() < 1 / 70) {
+    if (t > 20 && act !== ACTIVITIES.move && this.erand() < 1 / 260) {
       const s = this.students[Math.floor(this.erand() * 8)];
       if (!excused(this, s) && (s.phase === 'calm' || s.phase === 'trigger') && t - s.lastATime > 90) {
         const second = this.erand() < 0.3;
@@ -1297,9 +1341,9 @@
     }
     // Friction between particular students, when they sit together.
     const e1 = this.erand(), e2 = this.erand();
-    if (t > 20 && e1 < act.peer / 55) {
-      const r = RELATIONS.filter(x => x.v < 0)[Math.floor(e2 * 3)], a = this.students[r.a === r.victim ? r.b : r.a], v = this.students[r.victim];
-      const adjacent = ['L', 'R', 'U', 'D'].some(k => v.nb[k] === a);
+    if (t > 20 && e1 < act.peer / 450) {
+      const r = FRICTION[Math.floor(e2 * FRICTION.length)], a = this.students[r.a === r.victim ? r.b : r.a], v = this.students[r.victim];
+      const adjacent = SIDES.some(k => v.nb[k] === a);
       if (adjacent && !excused(this, a) && !excused(this, v) && a.peerOut * v.peerOut > 0.3 && (v.phase === 'calm' || v.phase === 'trigger') && t - v.lastATime > 60 && (problemLevel(a) > 0.2 || e2 * 3 % 1 < 0.4)) {
         this.stats.friction++;
         this.trigger(v, r.text, 0.24, false, 'These two set each other off when they sit together. Changing the seating removes the antecedent.');
@@ -1307,7 +1351,7 @@
       }
     }
     // A communication system only works if the student can reach it.
-    if (t > 30 && e1 > 1 - 1 / 800) {
+    if (t > 30 && e1 > 1 - 1 / 9000) {
       const users = this.students.filter(s => s.def.comm.tool && !s.commOut && !excused(this, s));
       if (users.length) {
         const s = users[Math.floor(e2 * users.length)];
@@ -1320,7 +1364,7 @@
     for (const s of this.students) this.stepStudent(s, act);
     let on = 0;
     for (const s of this.students) on += this.finishStudent(s, act);
-    this.history.push(on / 8);
+    if (act.inst) { this.history.push(on / 8); this.onSum += on / 8; this.instTicks++; } else this.history.push(null);
 
     if (this.para.id != null && !this.para.warned && t - this.para.since > 360) {
       this.para.warned = true;
@@ -1331,9 +1375,10 @@
     if (this.t >= SESSION_LEN) this.done = true;
   };
 
-  Sim.prototype.changeActivity = function (key) {
-    const F = this.flags, t = this.t;
-    this.actKey = key;
+  Sim.prototype.changeActivity = function (key, label) {
+    const F = this.flags, t = this.t, was = this.actKey;
+    this.actKey = key; this.label = label || ACTIVITIES[key].name;
+    if (was === 'lunch') for (const s of this.students) if (s.setting && s.setting.key === 'hungry' && s.base > 0) { s.base = 0; s.fatigue = Math.max(0, s.fatigue - 0.2); }
     if (key === 'trans') {
       const pre = t < F.precorrect ? 0.45 : 0, warn = t < F.warning;   // precorrection is spoken, the warning uses the visual schedule
       for (const s of this.students) {
@@ -1350,19 +1395,18 @@
           : 'Unannounced transitions are a common trigger. Precorrect and give a warning a minute or two ahead (Colvin et al., 1997).');
     } else {
       for (const s of this.students) {
-        if (t - s.transStart > 60) continue;
+        if (was !== 'trans' || excused(this, s)) continue;
         if (s.transBad) this.learn(s, 'flex', -0.03);
         else this.learn(s, 'flex', this.transPrepared ? 0.06 : 0.025, 'Got through a change of activity calmly' + (this.transPrepared ? ', with a warning beforehand.' : '.'));
       }
-      this.note('event', null, ACTIVITIES[key].name + ' begins.', 'ok');
+      this.note('event', null, this.label + ' begins.', 'ok');
     }
   };
 
   Sim.prototype.summary = function () {
-    const st = this.stats, n = Math.max(1, this.history.length);
-    const mean = this.history.reduce((a, b) => a + b, 0) / n;
+    const st = this.stats, mean = this.onSum / Math.max(1, this.instTicks);
     return {
-      onTask: mean, minutes: this.t / 60, incidents: st.incidents,
+      onTask: mean, minutes: (this.t - this.t0) / 60, instMinutes: this.instTicks / 60, incidents: st.incidents,
       praise: st.praise, reprimand: st.reprimand,
       otrPerMin: st.ledTicks ? st.otr / (st.ledTicks / 60) : 0,
       lostMinutes: st.lostTicks / 60, removals: st.removals,
@@ -1379,7 +1423,7 @@
     };
   };
 
-  const api = { Sim, N, CELLS, ROSTER, ACTIONS, CLASS_ACTIONS, ACTIVITIES, SCHEDULE, SESSION_LEN, FUNCTIONS, STATE_NAMES, LEARN, LEARN_KEYS, ROUTE_LABEL, level, LEARN_SPEED, REL, RELATIONS, SETTING, fnW, LEVERS, LEVER_GROUPS, EXAMPLES, CONDITIONS, POLICIES, METRICS, runTest, summarise,
+  const api = { Sim, N, CELLS, ROSTER, ACTIONS, CLASS_ACTIONS, ACTIVITIES, SCHEDULE, SESSION_LEN, DAY_START, clock, FUNCTIONS, STATE_NAMES, LEARN, LEARN_KEYS, ROUTE_LABEL, level, LEARN_SPEED, REL, RELATIONS, SETTING, fnW, LEVERS, LEVER_GROUPS, EXAMPLES, CONDITIONS, POLICIES, METRICS, runTest, summarise,
     S: { REG, ENG, OFF, AGI, ACT, REC }, problemLevel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ClassroomModel = api;
 })(typeof window !== 'undefined' ? window : globalThis);
