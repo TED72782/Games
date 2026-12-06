@@ -155,7 +155,9 @@
     { const p = P.swings, x0 = p.x - p.w / 2 + 6, x1 = p.x + p.w / 2 - 6; c.save(); c.lineWidth = 7; c.strokeStyle = col['--s-agi']; c.lineCap = 'round';
       c.beginPath(); c.moveTo(x0 - 6, p.y + 44); c.lineTo(x0 + 8, p.y - 86); c.lineTo(x1 - 8, p.y - 86); c.lineTo(x1 + 6, p.y + 44); c.stroke();
       c.lineWidth = 2.5; c.strokeStyle = ol;
-      [0.3, 0.7].forEach(f => { const x = x0 + (x1 - x0) * f; c.beginPath(); c.moveTo(x - 12, p.y - 86); c.lineTo(x - 12, p.y + 30); c.moveTo(x + 12, p.y - 86); c.lineTo(x + 12, p.y + 30); c.stroke(); c.fillStyle = col['--wood']; rr(c, x - 17, p.y + 28, 34, 8, 3); c.fill(); c.stroke(); });
+      M.ZONES.swings.slots.forEach((sl, i) => {
+        if (sim.students.some(s => s.zone === 'swings' && s.slot === i && !s.inCalm && sim.t >= s.until.away && poseOf(s) === 'swing')) return;
+        const x = SX + (M.ZONES.swings.x + sl[0]) * DX; c.beginPath(); c.moveTo(x - 14, p.y - 86); c.lineTo(x - 16, p.y + 26); c.moveTo(x + 14, p.y - 86); c.lineTo(x + 16, p.y + 26); c.stroke(); c.fillStyle = col['--wood']; rr(c, x - 21, p.y + 24, 42, 9, 3); c.fill(); c.stroke(); });
       c.restore(); }
     // tree and bench
     { const p = P.quiet; c.fillStyle = col['--wood']; rr(c, p.x - p.w / 2 - 4, p.y - 40, 20, 70, 6); c.fill(); c.stroke();
@@ -315,10 +317,16 @@
     if (sim.t < s.helpingUntil) return 'helping';
     if (s.has.avoid && s.gap > 0.45 && s.fr[S.OFF] > 0.4) return 'giveup';
     if (s.waiting) return 'waiting';
-    if (s.fr[S.OFF] > 0.4) return 'off';
     if (ph === 'trigger') return 'trigger';
+    // Settled students at lunch and recess are eating or playing, whatever their cells say.
+    const sc = sim.scene();
+    if (sc === 'cafeteria') return s.fr[S.OFF] > 0.55 && OFF_STYLE[s.id] === 'chat' ? 'off' : 'eat';
+    if (sc === 'playground' && s.zone) return PLAY_POSE[s.zone];
+    if (s.fr[S.OFF] > 0.4) return 'off';
     return s.fr[S.ENG] > 0.42 ? 'work' : 'attend';
   }
+  const PLAY_POSE = { climb: 'climb', swings: 'swing', ball: 'ballplay', sand: 'dig', quiet: 'read' };
+  const swingOff = (s, t) => Math.sin(t / 520 + s.id * 1.7) * 14;
   function limb(c, x1, y1, x2, y2, color) {
     c.lineCap = 'round';
     c.strokeStyle = colors['--outline']; c.lineWidth = 12; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
@@ -390,6 +398,14 @@
       case 'breathe': eyes = 'closed'; mouth = 'o'; hl = [-6, 14]; hr = [6, 17]; oy = sn(t / 600) * 2; break;
       case 'helping': lx = 5 * s.helpingDir; rot = 0.1 * s.helpingDir; mouth = 'talk'; if (s.helpingDir > 0) hr = [34, 10]; else hl = [-34, 10]; break;
       case 'waiting': lx = 4 * tdir; ly = -2; mouth = 'flat'; hr = [19, -8 + sn(t / 300) * 2]; break;
+      // lunch and recess
+      case 'eat': { const u = (t / 1500 + s.id * 0.37) % 1, up = u < 0.35 ? Math.sin(u / 0.35 * Math.PI) : 0;
+        hr = [10 - 6 * up, 24 - 22 * up]; held = up > 0.15 ? 'bite' : null; mouth = up > 0.7 ? 'open' : u > 0.35 && u < 0.8 ? 'chew' : 'smile'; ly = 2 - 2 * up; eyes = u > 0.4 && u < 0.5 ? 'closed' : 'dot'; break; }
+      case 'swing': { const o = swingOff(s, t); ox = o; oy = -Math.abs(o) * 0.35; rot = -o * 0.016; hl = [-23, -9]; hr = [23, -9]; eyes = 'happy'; mouth = Math.abs(o) > 9 ? 'open' : 'smile'; break; }
+      case 'climb': { const k = sn(t / 330 + s.id); oy = -24 + k * 3; hl = [-15, -33 + (k > 0 ? 5 : 0)]; hr = [15, -33 + (k > 0 ? 0 : 5)]; ox = k * 3; eyes = 'happy'; ly = -3; break; }
+      case 'ballplay': { const b = Math.abs(sn(t / 260 + s.id)); oy = -b * 5; hr = [20, 6 - b * 16]; hl = [-14, 20]; held = 'ball'; eyes = 'happy'; lx = 3; break; }
+      case 'dig': { const k = sn(t / 280 + s.id); headDy = 4; ly = 4; hl = [-10, 26 + k * 3]; hr = [12, 26 - k * 5]; held = 'spade'; break; }
+      case 'read': headDy = 3; ly = 4; hl = [-9, 20]; hr = [9, 20]; held = 'book'; if ((t / 1000 + s.id) % 4 < 0.15) eyes = 'closed'; break;
       case 'giveup': headDy = 21; rot = 0.12; eyes = 'half'; mouth = 'frown'; hl = [-24, 26]; hr = [21, 24]; paper = 'pushed'; break;
     }
     if (s.has.defy && (pose === 'off' || pose === 'trigger' || (pose === 'agi' && s.id !== 0 && !quiet))) {   // arms crossed, turned away from the teacher
@@ -421,6 +437,7 @@
       else if (mouth === 'frown') { c.arc(0, 12 + ly * 0.5, 5, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); }
       else if (mouth === 'open') { c.ellipse(0, 8, 5, 5.5, 0, 0, Math.PI * 2); c.fill(); }
       else if (mouth === 'o') { c.arc(0, 8, 2.5, 0, Math.PI * 2); c.stroke(); }
+      else if (mouth === 'chew') { c.ellipse(0, 8, 4 + sn(t / 90) * 1.2, 2.2 - sn(t / 90) * 1, 0, 0, Math.PI * 2); c.stroke(); }
       else if (mouth === 'talk') { c.ellipse(lx * 0.4, 8, 4, 1.5 + Math.abs(sn(t / 110)) * 3.5, 0, 0, Math.PI * 2); c.fill(); }
       if (tears) { c.fillStyle = '#4aa8ff'; [-13, 13].forEach((x, i) => { for (let j = 0; j < 2; j++) { dot(c, x, 3 + ((t / 7 + j * 13 + i * 5) % 26), 2.6); c.fill(); } }); }
       c.restore();
@@ -428,7 +445,11 @@
     const headFirst = headDy < 12;
 
     if (seated) { c.lineWidth = 3; c.strokeStyle = ol; c.fillStyle = colors['--line']; rr(c, cx - 30, cy - 10, 60, 50, 12); c.fill(); c.stroke(); }
-    else shadow(c, cx, cy + 46, 30, 8);
+    else shadow(c, cx, cy + 46, pose === 'climb' ? 20 : 30, pose === 'climb' ? 5 : 8);
+    if (pose === 'swing') {                              // chains and seat move with the rider
+      c.lineWidth = 2.5; c.strokeStyle = ol; c.beginPath(); c.moveTo(cx - 22, cy - 72); c.lineTo(cx + ox - 29, cy + oy + 44); c.moveTo(cx + 22, cy - 72); c.lineTo(cx + ox + 29, cy + oy + 44); c.stroke();
+      c.fillStyle = colors['--wood']; rr(c, cx + ox - 33, cy + oy + 41, 66, 10, 3); c.fill(); c.stroke();
+    }
     inT(() => { c.lineWidth = 3; c.strokeStyle = ol; c.fillStyle = L.shirt; rr(c, -20, 0, 40, 36, 12); c.fill(); c.stroke(); if (headFirst) head(); });
 
     if (seated) {
@@ -462,6 +483,10 @@
       c.lineWidth = 2.5; c.strokeStyle = ol;
       if (held === 'pencil') { c.lineWidth = 5; c.strokeStyle = ol; c.beginPath(); c.moveTo(hr[0], hr[1] + 3); c.lineTo(hr[0] + 6, hr[1] - 13); c.stroke(); c.lineWidth = 2.6; c.strokeStyle = '#f4c430'; c.stroke(); c.lineWidth = 2.5; c.strokeStyle = ol; }
       if (held === 'card') { c.fillStyle = '#fff'; rr(c, hr[0] - 9, hr[1] - 22, 18, 15, 3); c.fill(); c.stroke(); star(c, hr[0], hr[1] - 14.5, 5, colors['--accent']); }
+      if (held === 'bite') { c.fillStyle = colors['--s-off']; dot(c, hr[0] - 3, hr[1] - 7, 4.5); c.fill(); c.stroke(); }
+      if (held === 'ball') { c.fillStyle = colors['--s-agi']; dot(c, hr[0] + 2, hr[1] - 12, 8); c.fill(); c.stroke(); }
+      if (held === 'spade') { c.lineWidth = 4; c.beginPath(); c.moveTo(hr[0], hr[1]); c.lineTo(hr[0] + 9, hr[1] + 11); c.stroke(); c.lineWidth = 2.5; c.fillStyle = colors['--s-act']; rr(c, hr[0] + 5, hr[1] + 9, 10, 9, 3); c.fill(); c.stroke(); }
+      if (held === 'book') { c.fillStyle = colors['--s-eng']; rr(c, -15, 10, 30, 18, 3); c.fill(); c.stroke(); c.beginPath(); c.moveTo(0, 10); c.lineTo(0, 28); c.stroke(); }
       if (held === 'cup') { c.fillStyle = '#4aa8ff'; rr(c, hr[0] - 6, hr[1] - 12, 12, 14, 3); c.fill(); c.stroke(); }
       if (held === 'toy') { c.fillStyle = '#f4a62a'; dot(c, -5, 9, 3.5); c.fill(); c.stroke(); dot(c, 5, 9, 3.5); c.fill(); c.stroke(); dot(c, 0, 15, 7.5); c.fill(); c.stroke(); c.fillStyle = '#1b1410'; dot(c, -2.5, 14, 1.2); c.fill(); dot(c, 2.5, 14, 1.2); c.fill(); }
       c.fillStyle = L.skin; dot(c, hl[0], hl[1], 6); c.fill(); c.stroke(); dot(c, hr[0], hr[1], 6); c.fill(); c.stroke();
