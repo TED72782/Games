@@ -15,12 +15,12 @@
   const STATE_NAMES = ['Regulated', 'Engaged', 'Off-task', 'Agitated', 'Acting out', 'Recovering'];
 
   const ACTIVITIES = {
-    whole: { name: 'Whole-group lesson', demand: 0.5, difficulty: 0.5, structure: 0.6, led: 1, noise: 0.12, peer: 0.6, still: 1 },
-    seat: { name: 'Independent work', demand: 0.8, difficulty: 0.62, structure: 0.4, led: 0.25, noise: 0.08, peer: 0.8, still: 1 },
-    group: { name: 'Partner work', demand: 0.6, difficulty: 0.5, structure: 0.45, led: 0.5, noise: 0.3, peer: 1.3, still: 0.6 },
-    close: { name: 'Closing circle', demand: 0.25, difficulty: 0.3, structure: 0.55, led: 0.9, noise: 0.2, peer: 0.9, still: 0.8 },
-    trans: { name: 'Transition', demand: 0.2, difficulty: 0.2, structure: 0.12, led: 0.3, noise: 0.4, peer: 1.3, still: 0 },
-    move: { name: 'Movement break', demand: 0, difficulty: 0, structure: 0.5, led: 1, noise: 0.3, peer: 0.5, still: 0 }
+    whole: { name: 'Whole-group lesson', demand: 0.5, difficulty: 0.5, structure: 0.6, led: 1, noise: 0.12, peer: 0.6, still: 1, teach: 1 },
+    seat: { name: 'Independent work', demand: 0.8, difficulty: 0.62, structure: 0.4, led: 0.25, noise: 0.08, peer: 0.8, still: 1, teach: 1 },
+    group: { name: 'Partner work', demand: 0.6, difficulty: 0.5, structure: 0.45, led: 0.5, noise: 0.3, peer: 1.3, still: 0.6, teach: 0.9 },
+    close: { name: 'Closing circle', demand: 0.25, difficulty: 0.3, structure: 0.55, led: 0.9, noise: 0.2, peer: 0.9, still: 0.8, teach: 0.5 },
+    trans: { name: 'Transition', demand: 0.2, difficulty: 0.2, structure: 0.12, led: 0.3, noise: 0.4, peer: 1.3, still: 0, teach: 0 },
+    move: { name: 'Movement break', demand: 0, difficulty: 0, structure: 0.5, led: 1, noise: 0.3, peer: 0.5, still: 0, teach: 0 }
   };
   const SCHEDULE = [
     ['whole', 0, 300], ['trans', 300, 330], ['seat', 330, 720], ['trans', 720, 750],
@@ -102,6 +102,53 @@
       ants: ['Has been sitting still for a long stretch', 'Wobble cushion is out of reach', 'Recess was indoors today'] }
   ];
 
+  // Second function, communication profile. Real behavior often serves more than one
+  // purpose, and which one is in play shifts with the context (Beavers, Iwata & Lerman,
+  // 2013). w2 is how strongly the second function pulls relative to the first.
+  const EXTRA = [
+    { fn2: 'escape', w2: 0.5, req2: 'signing "break" with both hands', ants2: ['Asked to write a full sentence'],
+      comm: { label: 'Few spoken words. Points, gestures and a few signs.', verbal: 0.5, tool: null } },
+    { fn2: 'attention', w2: 0.55, req2: 'calling "can you look at this?"', ants2: ['Classmates are watching to see what he does next'],
+      comm: { label: 'Speaks fluently.', verbal: 1, tool: null } },
+    { fn2: 'sensory', w2: 0.4, seek: true, req2: 'asking to stand up and stretch', ants2: ['Has been sitting still for a long stretch'],
+      comm: { label: 'Speaks fluently, often before thinking.', verbal: 1, tool: null } },
+    { fn2: 'attention', w2: 0.4, req2: 'asking "is this right?"', ants2: ['Finishes a hard line and nobody notices'],
+      comm: { label: 'Speaks fluently. Reading and writing are the hard part.', verbal: 0.9, tool: null } },
+    { fn2: 'tangible', w2: 0.4, item: 'the counting bears', req2: 'holding up the picture of the bears', ants2: ['The counting bears get put away'],
+      comm: { label: 'Short phrases, backed up with picture cards.', verbal: 0.55, tool: 'picture cards' } },
+    { fn2: 'sensory', w2: 0.5, req2: 'pressing her hands over her ears and looking at you', ants2: ['The room gets loud all at once'],
+      comm: { label: 'Mostly non-speaking. Uses a picture exchange book.', verbal: 0.45, tool: 'picture book' } },
+    { fn2: 'sensory', w2: 0.4, req2: 'pulling the hood up and pointing to the quiet corner', ants2: ['Several people are talking at once nearby'],
+      comm: { label: 'Speaks well when calm. Goes silent when anxious, so early signs are easy to miss.', verbal: 1, tool: null, quiet: true } },
+    { fn2: 'attention', w2: 0.5, req2: 'tapping your arm and pointing to his work', ants2: ['Built something and nobody looked'],
+      comm: { label: 'Speech is hard to understand. Uses a communication board.', verbal: 0.65, tool: 'communication board' } }
+  ];
+  ROSTER.forEach((r, i) => Object.assign(r, EXTRA[i]));
+
+  // Relationships between particular students: 1 friends, -1 friction. For friction, the
+  // third entry is what tends to happen and who is on the receiving end.
+  const RELATIONS = [
+    { a: 2, b: 4, v: 1 }, { a: 1, b: 2, v: 1 }, { a: 3, b: 6, v: 1 },
+    { a: 1, b: 6, v: -1, victim: 6, text: 'Deshawn makes a comment about Jordan\'s work' },
+    { a: 7, b: 0, v: -1, victim: 0, text: 'Sam is drumming and bumping the desk right beside Maya' },
+    { a: 4, b: 5, v: -1, victim: 5, text: 'Mateo reaches over and touches Priya\'s things' }
+  ];
+  const REL = ROSTER.map(() => ROSTER.map(() => 0));
+  RELATIONS.forEach(r => { REL[r.a][r.b] = REL[r.b][r.a] = r.v; });
+
+  // Setting events: things that happened before school and change the whole day
+  // (Horner, Day & Day, 1997). The trainee sees only the clue at arrival.
+  const SETTING = {
+    sleep: { label: 'Slept badly', clue: 'yawning, slow to unpack', fatigue: 0.4, react: 0.1, attn: -0.12, base: 0.03 },
+    meds: { label: 'Missed morning medication', clue: 'far more restless than usual from the first minute', attn: -0.2, react: 0.15, base: 0.02, only: /Other health/ },
+    home: { label: 'Rough morning at home', clue: 'came in silent and would not look up', react: 0.15, recov: -0.1, base: 0.09, rapport: -0.08 },
+    hungry: { label: 'Skipped breakfast', clue: 'asking when lunch is, head on arms', fatigue: 0.25, react: 0.12, attn: -0.08, base: 0.04 },
+    bus: { label: 'Trouble on the bus', clue: 'came in arguing, bag shoved under the desk', react: 0.1, base: 0.06, pulse: 0.3 },
+    good: { label: 'A good morning', clue: 'came in smiling and chatty', react: -0.1, base: -0.03, rapport: 0.05, good: true }
+  };
+  const fnW = (s, kind) => s.fn === kind ? 1 : s.fn2 === kind ? s.w2 : 0;
+  const mKey = (s, kind) => s.fn === kind ? 'm' : 'm2';
+
   // Individual interventions: label, how long the teacher is occupied (seconds).
   const ACTIONS = {
     praise: { label: 'Specific praise', dur: 3, group: 'reinforce' },
@@ -110,6 +157,7 @@
     help: { label: 'Help with task', dur: 15, group: 'prevent' },
     choice: { label: 'Offer a choice', dur: 6, group: 'prevent' },
     sensory: { label: 'Sensory support', dur: 6, group: 'prevent' },
+    comm: { label: 'Communication support', dur: 6, group: 'prevent' },
     checkin: { label: 'Calm check-in', dur: 8, group: 'deescalate' },
     brk: { label: 'Give a break', dur: 5, group: 'deescalate' },
     calmSpace: { label: 'Calm space', dur: 8, group: 'deescalate' },
@@ -180,17 +228,18 @@
     this.done = false;
     this.students = ROSTER.map((r, i) => {
       const s = {
-        id: i, def: r, name: r.name, fn: r.fn, tr: r.tr,
+        id: i, def: r, name: r.name, fn: r.fn, fn2: r.fn2, w2: r.w2, tr: Object.assign({}, r.tr),
         cells: new Uint8Array(CELLS), next: new Uint8Array(CELLS),
         fr: [0.6, 0.3, 0.1, 0, 0, 0], raw: [0, 0, 0, 0, 0, 0],
         h: r.h, h0: r.h, alt: r.alt, alt0: r.alt,
-        m: 0.15, pulse: 0, burst: 0, fatigue: 0, rapport: 0.5, stress: 0,
+        m: 0.15, m2: 0.1, need: 0.15, lead: r.fn, reqFn: r.fn, base: 0, setting: null, settingMet: false, settingKnown: false,
+        commOut: false, know: 0, acad: 0, chal: 0.3, audience: 0, lastLaugh: -9999, pulse: 0, burst: 0, fatigue: 0, rapport: 0.5, stress: 0,
         phase: 'calm', lastEsc: -9999, lastPeak: -9999, lastSaid: -9999, lastRec: -9999, incidents: 0, needsDebrief: false,
         lastA: null, lastATime: -9999, behavior: r.beh.on,
-        until: { scaffold: 0, choice: 0, hp: 0, calm: 0, ignore: 0, brk: 0, away: 0, item: 0 },
+        until: { scaffold: 0, choice: 0, hp: 0, calm: 0, ignore: 0, brk: 0, away: 0, item: 0, noAud: 0 },
         inCalm: false, calmSince: 0, firstThen: null, requesting: 0,
         onSum: 0, ticks: 0, lostTicks: 0, hypothesis: null,
-        nb: { L: null, R: null, U: null, D: null },
+        nb: { L: null, R: null, U: null, D: null }, nbRel: { L: 0, R: 0, U: 0, D: 0 },
         L: { selfcalm: 0.15 + 0.2 * r.tr.recov * (1 - r.tr.react), persist: 0.15 + 0.25 * r.tr.attn, helper: 0.1 + 0.2 * r.tr.social,
           flex: 0.1 + 0.35 * (1 - r.tr.predict), avoid: 0.15 + 0.2 * (1 - r.tr.skill), copy: 0.1 + 0.25 * r.tr.social,
           defy: 0.1 + 0.2 * r.tr.react, depend: 0.12 },
@@ -203,7 +252,20 @@
       // Individual learning profile, with some variation from one class to the next.
       for (const k in r.lr) s.lr[k] = r.lr[k] * (0.85 + 0.3 * this.rand());
       const carry = opts.carry && opts.carry[i];
-      if (carry) { s.h = carry.h; s.alt = carry.alt; Object.assign(s.L, carry.L); if (carry.lr) Object.assign(s.lr, carry.lr); s.h0 = s.h; s.alt0 = s.alt; }
+      if (carry) { s.h = carry.h; s.alt = carry.alt; Object.assign(s.L, carry.L); if (carry.lr) Object.assign(s.lr, carry.lr); s.h0 = s.h; s.alt0 = s.alt;
+        if (carry.skill != null) s.tr.skill = carry.skill; s.acad = carry.acad || 0; }
+      // How the day started, before anyone walked through the door.
+      const u = this.rand(), u2 = this.rand();
+      let ev = null;
+      if (opts.settings === false) ev = null;
+      else if (opts.setting && opts.setting[i] !== undefined) ev = opts.setting[i];
+      else if (u < 0.24) { const pool = Object.keys(SETTING).filter(k => !SETTING[k].good && (!SETTING[k].only || SETTING[k].only.test(r.elig))); ev = pool[Math.floor(u2 * pool.length)]; }
+      else if (u > 0.9) ev = 'good';
+      if (ev && SETTING[ev]) {
+        const e = SETTING[ev]; s.setting = Object.assign({ key: ev }, e);
+        s.tr.react = clamp(s.tr.react + (e.react || 0), 0.05, 1); s.tr.attn = clamp(s.tr.attn + (e.attn || 0), 0.05, 1); s.tr.recov = clamp(s.tr.recov + (e.recov || 0), 0.05, 1);
+        s.base = e.base || 0; s.fatigue = e.fatigue || 0; s.rapport = clamp(s.rapport + (e.rapport || 0), 0, 1); s.pulse = e.pulse || 0;
+      }
       LEARN_KEYS.forEach(k => { s.start[k] = level(s, k); s.has[k] = level(s, k) >= 0.5; });
       for (let k = 0; k < CELLS; k++) s.cells[k] = this.rand() < 0.55 ? ENG : (this.rand() < 0.75 ? REG : OFF);
       return s;
@@ -219,8 +281,10 @@
     this.abc = [];      // {t, sid, a, b, c}
     this.history = [];  // class on-task per tick
     this.stats = { praise: 0, reprimand: 0, otr: 0, ledTicks: 0, incidents: 0, lostTicks: 0,
-      reinforcedProblem: 0, reinforcedAppropriate: 0, honored: 0, missed: 0, removals: 0 };
+      reinforcedProblem: 0, reinforcedAppropriate: 0, honored: 0, missed: 0, removals: 0, peerReinforced: 0, friction: 0 };
     this.wireSeats();
+    for (const s of this.students) if (s.setting) this.note('obs', s.id, s.name + ' this morning: ' + s.setting.clue + '.', s.setting.good ? 'good' : 'ok',
+      s.setting.good ? '' : 'Something happened before school. An early, quiet check-in can take the edge off a hard start.');
   }
 
   Sim.prototype.seatOf = function (id) { return this.seats.indexOf(id); };
@@ -232,13 +296,14 @@
       s.nb.R = c < 3 ? this.students[this.seats[k + 1]] : null;
       s.nb.U = r > 0 ? this.students[this.seats[k - 4]] : null;
       s.nb.D = r < 1 ? this.students[this.seats[k + 4]] : null;
+      for (const side of ['L', 'R', 'U', 'D']) s.nbRel[side] = s.nb[side] ? REL[s.id][s.nb[side].id] : 0;
     }
   };
   Sim.prototype.swapSeats = function (a, b) {
     const ka = this.seatOf(a), kb = this.seatOf(b);
     this.seats[ka] = b; this.seats[kb] = a; this.wireSeats();
     this.note('action', null, 'Moved ' + this.students[a].name + ' and ' + this.students[b].name + ' to each other\'s seats.', 'ok',
-      'Seating changes who influences whom. Students pick up off-task and agitated behavior from desk neighbours.');
+      'Seating changes who influences whom. Students pick up off-task and agitated behavior from desk neighbours, friends influence each other most, and students with friction set each other off.');
   };
   Sim.prototype.activity = function () {
     if (this.t < this.flags.moveUntil) return ACTIVITIES.move;
@@ -278,7 +343,7 @@
       // engaged and regulated ones notice good things happening next door.
       const e = edgeMix(o, side === 'L' ? 'R' : side === 'R' ? 'L' : side === 'U' ? 'D' : 'U');
       const watching = LEARN[k].good ? 0.5 + 1.0 * (e[ENG] + e[REG]) : 0.5 + 1.5 * (e[OFF] + e[AGI]);
-      this.learn(o, k, d * o.tr.social * watching, why, 'social');
+      this.learn(o, k, d * o.tr.social * watching * (REL[o.id][s.id] > 0 ? 1.5 : REL[o.id][s.id] < 0 ? 0.5 : 1), why, 'social');
     }
   };
   function edgeMix(s, side) {
@@ -301,7 +366,8 @@
     }
   };
   Sim.prototype.exportLearning = function () {
-    return this.students.map(s => ({ h: s.h, alt: s.alt, L: Object.assign({}, s.L), lr: Object.assign({}, s.lr) }));
+    return this.students.map(s => ({ h: s.h, alt: s.alt, L: Object.assign({}, s.L), lr: Object.assign({}, s.lr),
+      skill: clamp(s.tr.skill + 0.03 * s.know, 0, 0.95), acad: s.acad + s.know }));
   };
 
   function convert(sim, s, from, to, frac) {
@@ -319,22 +385,27 @@
   function problemLevel(s) { return s.fr[OFF] * 0.6 + s.fr[AGI] + s.fr[ACT]; }
   function excused(sim, s) { return sim.t < s.until.away || s.inCalm || sim.t < s.until.brk || sim.t < s.until.item || s.modExcused; }
 
-  Sim.prototype.trigger = function (s, text, mag) {
+  Sim.prototype.trigger = function (s, text, mag, second, coach) {
     mag *= 1 - 0.7 * s.predictMod;
-    s.pulse += mag; s.m = clamp(s.m + mag * 0.6, 0, 1);
+    const mk = second ? 'm2' : 'm';
+    s.pulse += mag * (second ? 0.5 + s.w2 : 1); s[mk] = clamp(s[mk] + mag * 0.6, 0, 1);
     seedBlob(this, s, 5);
     s.lastA = text; s.lastATime = this.t;
-    this.note('event', s.id, s.name + ': ' + text.charAt(0).toLowerCase() + text.slice(1) + '.', 'ok');
+    this.note('event', s.id, s.name + ': ' + text.charAt(0).toLowerCase() + text.slice(1) + '.', 'ok', coach);
   };
 
   // Reinforcer delivery. Returns what the consequence taught, for coaching and the debrief.
   Sim.prototype.deliver = function (s, kind, g, calming) {
-    if (s.fn !== kind) return 'none';
-    const wasRequest = s.requesting > 0;
+    const w = fnW(s, kind);
+    if (!w) return 'none';
+    const mk = mKey(s, kind), wasRequest = s.requesting > 0 && s.reqFn === kind;
     const prob = problemLevel(s);
-    const worth = 0.4 + 1.2 * s.m;                // a reinforcer teaches more when it is wanted more
+    // A second function only works as a reinforcer while that need is actually in play.
+    const live = w === 1 || wasRequest || s[mk] * w > 0.14;
+    const worth = (0.4 + 1.2 * s[mk]) * w;        // a reinforcer teaches more when it is wanted more
     const up = k => g * worth * this.learnRate(s, k, 1, 'direct'), down = k => g * worth * this.learnRate(s, k, -1, 'direct');
-    s.m = clamp(s.m - 0.8 * g, 0, 1);            // satiation: the behavior stops for now either way
+    s[mk] = clamp(s[mk] - 0.8 * g, 0, 1);        // satiation: the behavior stops for now either way
+    if (!live) return 'none';
     if (wasRequest) {
       s.alt = clamp(s.alt + 0.12 * up('ask'), 0, 1); s.h = clamp(s.h - 0.04 * down('actout'), 0.05, 1);
       s.requesting = 0; this.stats.honored++; this.stats.reinforcedAppropriate++;
@@ -367,7 +438,7 @@
     const ph = s.phase, prob = problemLevel(s), hot = ph === 'accel' || ph === 'peak';
     const esc = ph === 'agitation' || hot;
     const offtask = !esc && s.fr[OFF] > 0.35;
-    const req = s.requesting > 0;
+    const req = s.requesting > 0, verbal = s.def.comm.verbal, wA = fnW(s, 'attention');
     let tone = 'ok', coach = '', taught = 'none';
     const p = this.seatPos(id);
     if (kind !== 'ignore') { T.tx = p.x + 0.45; T.ty = p.y + 0.1; T.withId = id; }
@@ -384,11 +455,16 @@
           convert(this, s, REG, ENG, 0.4); convert(this, s, OFF, ENG, 0.25);
           s.rapport = clamp(s.rapport + 0.05, 0, 1); taught = this.deliver(s, 'attention', 1);
           if (this.flags.gbg) convert(this, s, REG, ENG, 0.15);
+          // A classmate who has just been praised for working is not an audience for a while.
+          s.until.noAud = this.t + 90;
+          if (['L', 'R', 'U', 'D'].some(k => s.nb[k] && s.nb[k].audience > 0.25 && problemLevel(s.nb[k]) > 0.35))
+            coach += ' It also takes away part of the audience for the classmate next to ' + s.name + '.';
         }
         break;
       case 'prompt':
         if (hot) { tone = 'warn'; coach = 'A demand during acceleration feeds the struggle. Lower your voice, give space, offer a way out (Colvin & Scott, 2015).'; s.pulse += 0.18; }
-        else if (offtask || ph === 'trigger' || ph === 'agitation') { tone = 'good'; coach = 'Brief, private redirect back to the task. Follow it with praise as soon as the student starts.'; convert(this, s, OFF, REG, (0.3 + 0.3 * s.rapport) * (1 - 0.5 * s.L.defy)); convert(this, s, REG, ENG, 0.2); }
+        else if (offtask || ph === 'trigger' || ph === 'agitation') { tone = 'good'; coach = 'Brief, private redirect back to the task. Follow it with praise as soon as the student starts.'; convert(this, s, OFF, REG, (0.3 + 0.3 * s.rapport) * (1 - 0.5 * s.L.defy) * (0.4 + 0.6 * verbal)); convert(this, s, REG, ENG, 0.2);
+          if (verbal < 0.7) coach += ' Spoken directions alone carry less for ' + s.name + ': point, show or use a picture.'; }
         else { tone = 'ok'; coach = s.name + ' was already working. No prompt needed.'; }
         taught = this.deliver(s, 'attention', 0.3);
         break;
@@ -406,17 +482,35 @@
         else if (prob < 0.25) { tone = 'ok'; coach = 'Nothing to ignore right now.'; }
         else {
           tone = 'ok'; coach = 'Planned ignoring only works when attention is what keeps the behavior going, and only alongside attention for the replacement behavior. Expect a brief burst first (Lerman et al., 1999).';
-          if (s.fn === 'attention') s.burst += 0.3 * (1 - 0.7 * s.alt);
+          if (wA) s.burst += 0.3 * wA * (1 - 0.7 * s.alt);
+          if (wA && s.audience > 0.25) coach += ' Right now classmates are reacting to ' + s.name + ', so the attention has not stopped. Your ignoring only removes yours.';
         }
         break;
       case 'checkin':
         s.until.calm = Math.max(s.until.calm, this.t + 40); s.rapport = clamp(s.rapport + 0.03, 0, 1);
         if (ph === 'peak') { tone = 'ok'; coach = 'Little gets through at peak. Keep everyone safe and give space.'; }
         else if (ph === 'accel') { tone = 'ok'; coach = 'Keep it short and non-confrontational, then step back.'; convert(this, s, AGI, REG, 0.2); }
-        else if (ph === 'agitation' || ph === 'trigger') { tone = 'good'; coach = 'Early, quiet empathy is the agitation-phase move: acknowledge, offer help or a moment (Colvin & Scott, 2015).'; convert(this, s, AGI, REG, 0.45); s.pulse *= 0.5; }
+        else if (ph === 'agitation' || ph === 'trigger') { tone = 'good'; coach = 'Early, quiet empathy is the agitation-phase move: acknowledge, offer help or a moment (Colvin & Scott, 2015).'; convert(this, s, AGI, REG, 0.45 * (0.6 + 0.4 * verbal)); s.pulse *= 0.5; }
         else { tone = 'ok'; coach = 'A brief check-in is attention that does not depend on behavior. That helps students who work for attention.'; }
+        if (s.setting && !s.setting.good && !s.settingMet) {
+          s.settingMet = true; s.settingKnown = true; s.base *= 0.35; s.pulse *= 0.5; s.rapport = clamp(s.rapport + 0.06, 0, 1);
+          if (tone !== 'warn') tone = 'good';
+          coach = 'You checked in and found out why ' + s.name + ' came in off today: ' + s.setting.label.toLowerCase() + '. Knowing that, and being heard, takes some of the weight off the day. ' + coach;
+        }
         taught = this.deliver(s, 'attention', 0.6, true);
         break;
+      case 'comm': {
+        const cm = s.def.comm, aided = !!cm.tool || cm.verbal < 0.8;
+        if (hot && !s.commOut) { tone = 'warn'; coach = 'Not a teaching moment. During acceleration and peak, keep language to almost nothing and give space.'; break; }
+        if (s.commOut) {
+          s.commOut = false; tone = 'good'; s.pulse *= 0.6;
+          coach = s.name + '\'s ' + cm.tool + ' is back within reach. A student with no way to ask has only behavior left to ask with (Carr & Durand, 1985).';
+        } else if (aided) {
+          tone = 'good'; coach = 'You showed ' + s.name + ' how to ask, using ' + (cm.tool ? 'the ' + cm.tool : 'gestures and signs') + ' yourself. Modelling on the student\'s own system is how aided communication is learned (Sennott, Light & McNaughton, 2016).';
+        } else { tone = esc ? 'good' : 'ok'; coach = 'You prompted ' + s.name + ' to ask for what they need in words. Now honor the request when it comes.'; }
+        if (!req && !hot && s.need > 0.3) { s.requesting = this.t + 30; s.reqFn = s.lead; coach += ' ' + s.name + ' is now asking. Answer it.'; }
+        break;
+      }
       case 'help':
         if (hot) { tone = 'warn'; coach = 'Too late for academic help. De-escalate first, teach later.'; }
         else {
@@ -453,14 +547,14 @@
         if (hot) { tone = 'warn'; coach = 'Bargaining during acceleration rarely lands. De-escalate, then set up the first-then.'; }
         else {
           tone = 'good'; coach = 'First work, then the preferred item. The item is earned by the behavior you want.';
-          s.firstThen = { earned: 0 }; convert(this, s, OFF, REG, 0.3);
+          s.firstThen = { earned: 0 }; convert(this, s, OFF, REG, 0.3 * (1.5 - 0.5 * verbal));
         }
         break;
       case 'giveItem':
         s.until.item = this.t + 60;
         if (prob > 0.3) { tone = 'warn'; coach = 'Handing over a preferred item during problem behavior stops it now and teaches it for next time.'; }
         else { tone = 'ok'; coach = 'Free access keeps things calm, at the cost of work time. Making it earnable (first-then) builds the skill.'; }
-        convert(this, s, AGI, REG, s.fn === 'tangible' ? 0.6 : 0.1);
+        convert(this, s, AGI, REG, 0.1 + 0.5 * fnW(s, 'tangible'));
         taught = this.deliver(s, 'tangible', 1);
         break;
       case 'calmSpace':
@@ -482,7 +576,8 @@
         if (ph === 'deesc') { tone = 'warn'; coach = 'Too soon. During de-escalation the student is still fragile. Wait for recovery.'; s.pulse += 0.25; seedBlob(this, s, 5); }
         else if (s.needsDebrief && !esc) {
           tone = 'good'; coach = 'A short, blame-free debrief after recovery: what happened, what to try next time, back to routine.';
-          s.alt = clamp(s.alt + 0.12, 0, 1); s.rapport = clamp(s.rapport + 0.05, 0, 1); s.needsDebrief = false;
+          s.alt = clamp(s.alt + 0.12 * verbal, 0, 1); s.rapport = clamp(s.rapport + 0.05, 0, 1); s.needsDebrief = false;
+          if (verbal < 0.7) coach += ' For ' + s.name + ', a talk-only debrief gives less. Use pictures or a short social story.';
         } else { tone = 'ok'; coach = 'Nothing to debrief right now.'; }
         break;
     }
@@ -506,7 +601,8 @@
     else if (kind === 'office') {
       Lr('avoid', 0.06, 'Removed from the lesson.'); Lr('defy', 0.05, 'Removed from the room.');
       this.vicarious(s, 'copy', 0.03, 'Watched ' + s.name + ' leave the lesson after acting out.');
-    } else if (kind === 'debrief' && tone === 'good') { Lr('selfcalm', 0.08, 'Talked through an incident afterwards.'); Lr('defy', -0.04); }
+    } else if (kind === 'debrief' && tone === 'good') { Lr('selfcalm', 0.08 * verbal, 'Talked through an incident afterwards.'); Lr('defy', -0.04); }
+    else if (kind === 'comm' && tone !== 'warn') Lr('ask', s.def.comm.tool || verbal < 0.8 ? 0.05 : 0.02, 'An adult showed them how to ask.');
     if (tone === 'good' && s.recept < 0.5 && ['praise', 'help', 'choice', 'debrief', 'firstThen'].indexOf(kind) >= 0)
       coach += ' Little of it will stick yet, though: ' + s.name + ' is not settled enough to take much in. Skills are learned fastest when a student is calm and engaged.';
     this.note('action', id, A.label + ' → ' + s.name + ' (' + behaviorNow + ').', tone, coach);
@@ -549,7 +645,7 @@
         break;
       case 'move':
         F.moveUntil = this.t + 90;
-        this.students.forEach(s => { s.fatigue = Math.max(0, s.fatigue - 0.5); if (s.fn === 'sensory' && s.def.seek) this.deliver(s, 'sensory', 0.8); convert(this, s, OFF, REG, 0.5); });
+        this.students.forEach(s => { s.fatigue = Math.max(0, s.fatigue - 0.5); if (s.def.seek) this.deliver(s, 'sensory', 0.8); convert(this, s, OFF, REG, 0.5); });
         tone = 'ok';
         coach = 'A 90-second movement break resets fatigue and helps students who need to move. It costs instructional time, so use it when the room is flagging.';
         break;
@@ -647,6 +743,10 @@
       if (offtask) convert(this, s, OFF, REG, 0.4 * tone * (1 - 0.5 * s.L.defy));
       this.learn(s, 'defy', 0.05 * tone * (esc ? 1.6 : 1), 'Spoken to firmly' + (esc ? ' while already upset.' : '.'), 'direct');
     } else if (tone < 0) { s.rapport = clamp(s.rapport - 0.03 * tone, 0, 1); this.learn(s, 'defy', 0.02 * tone, null, 'direct'); }
+    if (tone <= 0 && g('attention') >= 0.4 && s.setting && !s.setting.good && !s.settingMet) {
+      s.settingMet = true; s.settingKnown = true; s.base *= 0.35;
+      notes.push(['good', 'Warm one-to-one time let ' + nm + ' tell you about the morning: ' + s.setting.label.toLowerCase() + '.']);
+    }
     if (def.teach && def.teach.skill) {
       this.learn(s, def.teach.skill, 0.07 * (def.teach.strength == null ? 1 : def.teach.strength), 'Was taught it directly.', 'direct');
       if (s.recept < 0.5) notes.push(['ok', nm + ' is not settled enough to take in much teaching right now.']);
@@ -713,6 +813,7 @@
   };
   const METRICS = [
     { key: 'on', label: 'On-task', better: 1, unit: '%', scale: 1 },
+    { key: 'learn', label: 'Lesson learned', better: 1, unit: { moment: 'pts', policy: 'pts per day' }, scale: 0.5 },
     { key: 'agi', label: 'Agitation', better: -1, unit: '%', scale: 1 },
     { key: 'settle', label: 'Time to settle', better: -1, unit: 's', scale: 5 },
     { key: 'peak', label: 'Reached peak', better: -1, unit: { moment: '% of trials', policy: 'per day' }, scale: { moment: 3, policy: 0.1 } },
@@ -731,6 +832,7 @@
     this.nb = ids.map(id => { const s = sim.students[id]; return ['L', 'R', 'U', 'D'].map(k => s.nb[k]).filter(Boolean).map(o => o.id); });
     this.L0 = ids.map(id => LEARN_KEYS.map(k => level(sim.students[id], k)));
     this.r0 = ids.map(id => sim.students[id].rapport);
+    this.k0 = ids.map(id => sim.students[id].acad + sim.students[id].know);
     this.acc = ids.map(() => ({ on: 0, agi: 0, off: 0, lost: 0, need: 0, nbOn: 0, nbAgi: 0, nbN: 0, peaks: 0, epSum: 0, epN: 0 }));
     this.ep = ids.map(id => { const s = sim.students[id]; return s.fr[AGI] + s.fr[ACT] > 0.08 ? 0 : -1; });
     this.prev = ids.map(id => sim.students[id].phase);
@@ -741,7 +843,7 @@
     this.ids.forEach((id, i) => {
       const s = sim.students[id], a = this.acc[i], f = s.fr, ag = f[AGI] + f[ACT];
       if (excused(sim, s)) a.lost++; else { a.on += f[ENG] + 0.5 * f[REG]; a.off += f[OFF]; }
-      a.agi += ag; a.need += s.m;
+      a.agi += ag; a.need += s.need;
       if (s.phase === 'peak' && this.prev[i] !== 'peak') a.peaks++;
       this.prev[i] = s.phase;
       for (const o of this.nb[i]) { const q = sim.students[o]; if (excused(sim, q)) continue; a.nbOn += q.fr[ENG] + 0.5 * q.fr[REG]; a.nbAgi += q.fr[AGI] + q.fr[ACT]; a.nbN++; }
@@ -759,6 +861,7 @@
       r.peak = this.mode === 'moment' ? (a.peaks ? 100 : 0) : a.peaks / days;
       r.lost = this.mode === 'moment' ? a.lost : a.lost / 60 / days;
       r.rapport = 100 * (s.rapport - this.r0[i]);
+      r.learn = 100 * (s.acad + s.know - this.k0[i]) / days;
       r.nbOn = a.nbN ? 100 * a.nbOn / a.nbN : NaN; r.nbAgi = a.nbN ? 100 * a.nbAgi / a.nbN : NaN;
       r.noise = 100 * this.noise / n;
       LEARN_KEYS.forEach((k, j) => { r['L.' + k] = 100 * (level(s, k) - this.L0[i][j]); });
@@ -891,11 +994,15 @@
   function neighborCell(sim, s, x, y, couple) {
     // Returns state of cell (x,y); off-grid cells come from the desk neighbour on that side.
     if (x >= 0 && x < N && y >= 0 && y < N) return s.cells[y * N + x];
-    let o = null;
-    if (y >= 0 && y < N) o = x < 0 ? s.nb.L : s.nb.R;
-    else if (x >= 0 && x < N) o = y < 0 ? s.nb.U : s.nb.D;
-    if (!o || o.isolated || sim.rand() > couple * o.peerOut) return -1;
+    let side = null;
+    if (y >= 0 && y < N) side = x < 0 ? 'L' : 'R';
+    else if (x >= 0 && x < N) side = y < 0 ? 'U' : 'D';
+    const o = side && s.nb[side], rl = side ? s.nbRel[side] : 0;
+    // Friends pull each other along more, in both directions. Students in friction do not
+    // pick up each other's engagement.
+    if (!o || o.isolated || sim.rand() > couple * o.peerOut * (rl > 0 ? 1.5 : 1)) return -1;
     const c = o.cells[((y + N) % N) * N + ((x + N) % N)];
+    if (rl < 0 && c === ENG) return -1;
     if (c === OFF && sim.flags.gbg && sim.rand() < 0.5) return -1;
     return c;
   }
@@ -903,7 +1010,7 @@
   Sim.prototype.stepStudent = function (s, act) {
     const t = this.t, tr = s.tr, U = s.until, T = this.teacher;
     if (t < U.away) { s.isolated = true; s.lostTicks++; s.ticks++; return; }
-    if (U.away && t === U.away) { s.cells.fill(REG); s.m = 0.2; s.pulse = 0; U.away = 0; this.note('obs', s.id, s.name + ' is back from the office.', 'ok'); }
+    if (U.away && t === U.away) { s.cells.fill(REG); s.m = 0.2; s.m2 = 0.1; s.pulse = 0; U.away = 0; this.note('obs', s.id, s.name + ' is back from the office.', 'ok'); }
     const mod = this.modsFor(s);
     s.peerOut = mod.peers; s.predictMod = mod.predict; s.modExcused = mod.demand <= 0.25 || mod.item >= 0.75;
     const onBreak = t < U.brk, hasItem = t < U.item || mod.item >= 0.75, hp = t < U.hp, ignoring = t < U.ignore;
@@ -915,41 +1022,54 @@
     if (withPara) prox = Math.max(prox, 0.7);
     prox = Math.max(prox, mod.prox);
     const noise = this.noise * (s.inCalm ? 0.3 : 1) * (hp ? 0.3 : 1) * mod.noise;
-    const gap = clamp(2 * (act.difficulty - tr.skill) + 0.2 - (t < U.scaffold ? 0.5 : 0) - (withPara ? 0.25 : 0) + mod.gap, 0, 1);
+    const chal = 2 * (act.difficulty - tr.skill) + 0.2 - (t < U.scaffold ? 0.5 : 0) - (withPara ? 0.25 : 0) + mod.gap;
+    const gap = clamp(chal, 0, 1);
+    s.chal = chal;
     const L = s.L, react = tr.react * (1 - 0.3 * L.selfcalm);
     s.gap = gap; s.prox = prox;
 
-    // Motivating operation: how much the student currently wants what the behavior gets.
-    let dm = 0;
-    if (s.fn === 'attention') dm = prox > 0.35 ? -0.006 * prox : 0.0028;
-    else if (s.fn === 'escape') dm = (onBreak || s.inCalm) ? -0.02 : (0.006 * act.demand * mod.demand * (0.25 + gap) * (1 - 0.3 * L.persist) - 0.003 * (1 - act.demand * mod.demand)) * (t < U.choice ? 0.5 : 1) * (1 - 0.5 * mod.choice);
-    else if (s.fn === 'tangible') dm = hasItem ? -0.03 : mod.item > 0 ? -0.03 * mod.item : (s.firstThen ? 0 : 0.0022);
-    else if (s.def.seek) dm = hp ? -0.004 : 0.003 * act.still - 0.01 * (1 - act.still);
-    else dm = (clamp((noise - 0.15) * 1.8 * tr.sens, 0, 1) - s.m) * 0.03 + (noise > 0.2 ? 0.001 : 0);
-    if (s.def.seek) dm -= 0.008 * mod.sensory;
-    dm -= 0.04 * s.fr[ACT];                      // acting out partly discharges the motivation
-    s.m = clamp(s.m + dm, 0, 1);
+    // Desk neighbours: who is disruptive, who is working, and who this student is close to
+    // or in friction with.
+    let nbBad = 0, nbGood = 0, nbHelp = 0, relStress = 0, relCalm = 0;
+    for (const side of ['L', 'R', 'U', 'D']) {
+      const o = s.nb[side];
+      if (!o || o.inCalm || t < o.until.away || s.inCalm) continue;
+      const hotO = o.phase === 'accel' || o.phase === 'peak';
+      if (hotO || problemLevel(o) > 0.55) nbBad++; else if (o.fr[ENG] > 0.5) nbGood++;
+      if (o.has.helper && o.fr[ENG] > 0.4 && s.nbRel[side] >= 0) nbHelp++;
+      if (s.nbRel[side] > 0) { if (hotO) relStress += 0.08; else if (problemLevel(o) < 0.25) relCalm += 0.08; }
+      else if (s.nbRel[side] < 0) relStress += (0.025 * act.peer + 0.18 * (o.fr[AGI] + o.fr[ACT])) * mod.peers * o.peerOut;
+    }
+
+    // Motivating operations: how much the student currently wants what each function of
+    // the behavior gets. The stronger pull at this moment leads.
+    const drive = (fn, m) => {
+      if (fn === 'attention') return prox > 0.35 ? -0.006 * prox : 0.0028;
+      if (fn === 'escape') return (onBreak || s.inCalm) ? -0.02 : (0.006 * act.demand * mod.demand * (0.25 + gap) * (1 - 0.3 * L.persist) - 0.003 * (1 - act.demand * mod.demand)) * (t < U.choice ? 0.5 : 1) * (1 - 0.5 * mod.choice);
+      if (fn === 'tangible') return hasItem ? -0.03 : mod.item > 0 ? -0.03 * mod.item : (s.firstThen ? 0 : 0.0022);
+      if (s.def.seek) return (hp ? -0.004 : 0.003 * act.still - 0.01 * (1 - act.still)) - 0.008 * mod.sensory;
+      return (clamp((noise - 0.15) * 1.8 * tr.sens, 0, 1) - m) * 0.03 + (noise > 0.2 ? 0.001 : 0);
+    };
+    s.m = clamp(s.m + drive(s.fn, s.m) - 0.04 * s.fr[ACT], 0, 1);   // acting out partly discharges the motivation
+    s.m2 = clamp(s.m2 + drive(s.fn2, s.m2) - 0.04 * s.fr[ACT], 0, 1);
+    s.lead = s.w2 * s.m2 > s.m ? s.fn2 : s.fn;
+    s.need = Math.max(s.m, s.w2 * s.m2);
     s.pulse *= 0.985; s.burst *= 0.975;
     s.fatigue = clamp(s.fatigue + 0.0005 * act.demand * (1 - 0.4 * L.persist), 0, 1);
-    const stress = clamp(s.m * (0.3 + 0.7 * s.h) + 0.35 * noise * tr.sens + s.pulse + s.burst, 0, 1.3);
+    const stress = clamp(s.need * (0.3 + 0.7 * s.h) + 0.35 * noise * tr.sens + s.pulse + s.burst + s.base + relStress + (s.commOut && s.need > 0.35 ? 0.06 : 0), 0, 1.3);
     s.stress = stress;
-    const calm = clamp((t < U.calm ? 0.6 : 0) + (s.inCalm ? 0.7 : 0) + (onBreak ? 0.4 : 0) + (hp ? 0.15 : 0) + (t < s.selfCalmUntil ? 0.45 : 0) + mod.calm, 0, 1);
+    const calm = clamp((t < U.calm ? 0.6 : 0) + (s.inCalm ? 0.7 : 0) + (onBreak ? 0.4 : 0) + (hp ? 0.15 : 0) + (t < s.selfCalmUntil ? 0.45 : 0) + mod.calm + relCalm, 0, 1);
 
     // Extinction and its side effects while planned ignoring is running.
     if (ignoring && problemLevel(s) > 0.3) {
-      if (s.fn === 'attention') s.h = clamp(s.h - 0.0012, 0.05, 1);
-      else if (s.fn === 'escape') s.h = clamp(s.h + 0.0005, 0.05, 1);
+      // Teacher attention is withheld, but classmates may still be supplying it.
+      const wAt = fnW(s, 'attention');
+      if (wAt) s.h = clamp(s.h - 0.0012 * wAt * (1 - 1.5 * s.audience), 0.05, 1);
+      if (s.fn === 'escape') s.h = clamp(s.h + 0.0005, 0.05, 1);
     }
 
     let instr = act.structure * 0.75 + this.otrPulse * 0.35 * (0.4 + 0.6 * act.led) + prox * 0.25 +
       (s.firstThen ? 0.22 : 0) + (this.flags.gbg ? 0.12 : 0) + (t < U.choice ? 0.15 : 0) + s.rapport * 0.1 * (1 - 0.5 * L.defy) + 0.3 * mod.engage + 0.15 * mod.choice;
-    let nbBad = 0, nbGood = 0, nbHelp = 0;
-    for (const side of ['L', 'R', 'U', 'D']) {
-      const o = s.nb[side];
-      if (!o || o.inCalm || t < o.until.away || s.inCalm) continue;
-      if (o.phase === 'accel' || o.phase === 'peak' || problemLevel(o) > 0.55) nbBad++; else if (o.fr[ENG] > 0.5) nbGood++;
-      if (o.has.helper && o.fr[ENG] > 0.4) nbHelp++;
-    }
     instr += 0.07 * Math.min(2, nbHelp);
     instr *= (1 - 0.6 * gap) * (0.5 + 0.5 * tr.attn) * (1 - 0.35 * L.depend * (1 - prox));
     instr *= 0.3 + 0.7 * Math.min(1, mod.demand);
@@ -961,7 +1081,7 @@
     const accel = 0.05 + 0.06 * tr.react;
     const burn = 0.03 + 0.02 * tr.recov;
     const recover = 0.006 + 0.02 * tr.recov;
-    const offBase = (onBreak || s.inCalm) ? 0 : (1 - 0.7 * Math.min(1, instr)) * (0.002 + 0.008 * (1 - tr.attn)) + 0.004 * s.fatigue + 0.005 * s.m * (1 - tr.react) + 0.012 * L.avoid * gap + (hasItem ? 0.05 : 0.05 * mod.item);
+    const offBase = (onBreak || s.inCalm) ? 0 : (1 - 0.7 * Math.min(1, instr)) * (0.002 + 0.008 * (1 - tr.attn)) + 0.004 * s.fatigue + 0.005 * s.need * (1 - tr.react) + 0.012 * L.avoid * gap + (hasItem ? 0.05 : 0.05 * mod.item);
     const offSpread = 0.006 * (1 - 0.5 * Math.min(1, instr));
     const disengage = (0.006 + 0.01 * s.fatigue + 0.012 * (1 - tr.attn) * (1 - 0.5 * instr)) * (1 - 0.35 * L.persist) + ((onBreak || s.inCalm) ? 0.08 : 0);
     const reengage = (0.01 + 0.06 * instr) * (1 - 0.3 * L.avoid) + ((onBreak || s.inCalm) ? 0.05 : 0);
@@ -1057,29 +1177,64 @@
     const B = s.def.beh;
     if (ph !== prev) {
       if (ph === 'peak') { s.needsDebrief = true; if (t - s.lastPeak > 90) { s.incidents++; this.stats.incidents++; } const fresh = t - s.lastPeak > 90; s.lastPeak = t; if (fresh) this.note('obs', s.id, s.name + ' is at peak: ' + B.peak + '.', 'warn'); }
-      else if (ph === 'agitation' && (prev === 'calm' || prev === 'trigger') && t - s.lastSaid > 45) { s.lastSaid = t; this.note('obs', s.id, s.name + ' looks agitated: ' + B.agi + '.', 'ok'); }
+      else if (ph === 'agitation' && (prev === 'calm' || prev === 'trigger') && t - s.lastSaid > 45 && !s.def.comm.quiet) { s.lastSaid = t; this.note('obs', s.id, s.name + ' looks agitated: ' + B.agi + '.', 'ok'); }
       else if (ph === 'accel' && prev !== 'peak' && prev !== 'deesc' && t - s.lastSaid > 30) { s.lastSaid = t; this.note('obs', s.id, s.name + ' is escalating: ' + B.acc + '.', 'warn'); }
       else if (ph === 'recovery' && s.needsDebrief && t - s.lastRec > 200) { s.lastRec = t; this.note('obs', s.id, s.name + ' is recovering. A short debrief is possible now.', 'ok'); }
     }
     s.phase = ph;
     const ex = excused(this, s);
     s.behavior = s.inCalm ? 'in the calm space' : t < s.until.brk ? 'on a short break' : t < s.until.item ? 'busy with a preferred item'
-      : s.requesting ? B.req : ph === 'peak' ? B.peak : ph === 'accel' ? B.acc : ph === 'agitation' ? B.agi
+      : s.requesting ? (s.reqFn === s.fn ? B.req : s.def.req2) : ph === 'peak' ? B.peak : ph === 'accel' ? B.acc : ph === 'agitation' ? B.agi
       : (ph === 'deesc' || ph === 'recovery') ? B.rec : f[OFF] > 0.4 ? B.off : ph === 'trigger' ? 'restless, glancing around' : B.on;
 
     // Replacement behavior: the student asks for what they need instead of acting out.
     if (s.requesting) {
       if (t >= s.requesting) { s.requesting = 0; s.alt = clamp(s.alt - 0.03, 0, 1); this.stats.missed++; this.note('obs', s.id, s.name + '\'s request went unanswered.', 'warn', 'Requests that get no response fade, and the old behavior comes back.'); }
-    } else if (!ex && s.m > 0.42 && (ph === 'calm' || ph === 'trigger' || ph === 'agitation') && this.rand() < 0.02 * s.alt) {
-      s.requesting = t + 30;
-      this.note('obs', s.id, s.name + ' is asking appropriately: ' + B.req + '.', 'good');
+    } else if (!ex && !s.commOut && s.need > 0.42 && (ph === 'calm' || ph === 'trigger' || ph === 'agitation') && this.rand() < 0.02 * s.alt) {
+      s.requesting = t + 20 + Math.round(10 * s.def.comm.verbal); s.reqFn = s.lead;   // quieter ways of asking are easier to miss
+      this.note('obs', s.id, s.name + ' is asking appropriately: ' + (s.reqFn === s.fn ? B.req : s.def.req2) + '.', 'good');
+    }
+    if (s.commOut && s.requesting) s.requesting = 0;
+
+    // Peer attention. Classmates who are watching can reinforce disruptive behavior
+    // whatever the teacher does (Solomon & Wahler, 1973; Broussard & Northup, 1997).
+    const wA = fnW(s, 'attention');
+    s.audience = 0;
+    if (wA && !s.inCalm && !ex) {
+      let aud = 0; const fans = [];
+      for (const side of ['L', 'R', 'U', 'D']) {
+        const o = s.nb[side];
+        if (!o || o.inCalm || t < o.until.away) continue;
+        const a = (o.fr[OFF] + o.fr[AGI] + 0.3 * o.fr[REG]) * o.tr.social * (s.nbRel[side] > 0 ? 1.6 : s.nbRel[side] < 0 ? 0.5 : 1) * (t < o.until.noAud ? 0.2 : 1) * o.peerOut;
+        aud += a; if (a > 0.12) fans.push(o);
+      }
+      s.audience = clamp(aud * act.peer * (this.flags.gbg ? 0.4 : 1) * s.peerOut, 0, 1);
+      const showy = ph === 'agitation' || ph === 'accel' || f[OFF] > 0.45;
+      if (showy && fans.length && t - s.lastLaugh > 75 && this.rand() < 0.016 * s.audience * (0.4 + 0.6 * s.tr.loud)) {
+        const mk = mKey(s, 'attention');
+        s.lastLaugh = t; this.stats.peerReinforced++;
+        s.h = clamp(s.h + 0.014 * (0.4 + 1.2 * s[mk]) * wA * this.learnRate(s, 'actout', 1, 'social'), 0.05, 1);
+        s[mk] = clamp(s[mk] - 0.35, 0, 1);
+        s.why.actout = 'Classmates laughed and watched.';
+        fans.forEach(o => convert(this, o, ENG, OFF, 0.12));
+        this.note('obs', s.id, fans.map(o => o.name).join(' and ') + (fans.length > 1 ? ' laugh' : ' laughs') + ' at ' + s.name + '.', 'warn',
+          'Peer attention is a reinforcer you do not hand out. Ignoring ' + s.name + ' yourself will not work while classmates supply it. Use a group contingency, praise the classmates who keep working, or change the seating.');
+        this.abc.push({ t: t, sid: s.id, a: t - s.lastATime < 120 ? s.lastA : 'Classmates nearby were off task', b: s.behavior, c: 'Classmates laughed', taught: 'problem' });
+      }
+    }
+
+    // Academic learning: time engaged, on work that is neither too hard nor too easy, in an
+    // activity that teaches something (Vygotsky, 1978; Gettinger & Seibert, 2002).
+    if (!ex) {
+      const fit = clamp(1 - Math.abs(s.chal - 0.3) / 0.7, 0.2, 1);
+      s.know = clamp(s.know + 0.0015 * f[ENG] * fit * act.teach * (1 + 0.4 * Math.min(1, this.otrPulse) * act.led) * (1 - 0.3 * s.fatigue) * (1 - 0.5 * s.know), 0, 1);
     }
     if (s.firstThen && !ex) {
       if (f[ENG] > 0.45) s.firstThen.earned++;
       if (s.firstThen.earned >= 45) {
         s.firstThen = null; s.until.item = t + 40;
-        const was = s.fn === 'tangible';
-        if (was) { s.m = clamp(s.m - 0.8, 0, 1); s.alt = clamp(s.alt + 0.1, 0, 1); s.h = clamp(s.h - 0.04, 0.05, 1); this.stats.reinforcedAppropriate++; }
+        const was = fnW(s, 'tangible');
+        if (was) { const mk = mKey(s, 'tangible'); s[mk] = clamp(s[mk] - 0.8, 0, 1); s.alt = clamp(s.alt + 0.1, 0, 1); s.h = clamp(s.h - 0.04, 0.05, 1); this.stats.reinforcedAppropriate++; }
         this.note('obs', s.id, s.name + ' finished the "first" and earned time with ' + (s.def.item || 'a preferred activity') + '.', 'good');
       }
     }
@@ -1092,7 +1247,7 @@
       const o = s.nb[side];
       if (!o || o.inCalm || s.inCalm || t < o.until.away) continue;
       if (s.has.copy && o.fr[OFF] > 0.4 && s.copyOf == null) s.copyOf = o.id;
-      if (s.has.helper && !ex && f[ENG] > 0.5 && t > s.helpingUntil + 60 && (side === 'L' || side === 'R') && o.fr[OFF] > 0.4 && o.phase === 'calm' && this.rand() < 0.012) {
+      if (s.has.helper && !ex && s.nbRel[side] >= 0 && f[ENG] > 0.5 && t > s.helpingUntil + 60 && (side === 'L' || side === 'R') && o.fr[OFF] > 0.4 && o.phase === 'calm' && this.rand() < 0.012) {
         s.helpingUntil = t + 12; s.helpingDir = side === 'L' ? -1 : 1; convert(this, o, OFF, REG, 0.3);
         this.note('obs', s.id, s.name + ' quietly helps ' + o.name + ' get back to work.', 'good');
       }
@@ -1127,9 +1282,31 @@
     if (t > 20 && act !== ACTIVITIES.move && this.erand() < 1 / 70) {
       const s = this.students[Math.floor(this.erand() * 8)];
       if (!excused(this, s) && (s.phase === 'calm' || s.phase === 'trigger') && t - s.lastATime > 90) {
-        const text = s.def.ants[Math.floor(this.erand() * s.def.ants.length)];
-        if (s.fn === 'sensory' && !s.def.seek) this.spike += 0.3;
-        this.trigger(s, text, 0.22 + 0.15 * this.erand());
+        const second = this.erand() < 0.3;
+        const list = second ? s.def.ants2 : s.def.ants, text = list[Math.floor(this.erand() * list.length)];
+        if ((second ? s.fn2 : s.fn) === 'sensory' && !s.def.seek) this.spike += 0.3;
+        this.trigger(s, text, 0.22 + 0.15 * this.erand(), second);
+      }
+    }
+    // Friction between particular students, when they sit together.
+    const e1 = this.erand(), e2 = this.erand();
+    if (t > 20 && e1 < act.peer / 55) {
+      const r = RELATIONS.filter(x => x.v < 0)[Math.floor(e2 * 3)], a = this.students[r.a === r.victim ? r.b : r.a], v = this.students[r.victim];
+      const adjacent = ['L', 'R', 'U', 'D'].some(k => v.nb[k] === a);
+      if (adjacent && !excused(this, a) && !excused(this, v) && a.peerOut * v.peerOut > 0.3 && (v.phase === 'calm' || v.phase === 'trigger') && t - v.lastATime > 60 && (problemLevel(a) > 0.2 || e2 * 3 % 1 < 0.4)) {
+        this.stats.friction++;
+        this.trigger(v, r.text, 0.24, false, 'These two set each other off when they sit together. Changing the seating removes the antecedent.');
+        v.pulse += 0.1;
+      }
+    }
+    // A communication system only works if the student can reach it.
+    if (t > 30 && e1 > 1 - 1 / 800) {
+      const users = this.students.filter(s => s.def.comm.tool && !s.commOut && !excused(this, s));
+      if (users.length) {
+        const s = users[Math.floor(e2 * users.length)];
+        s.commOut = true;
+        this.note('event', s.id, s.name + '\'s ' + s.def.comm.tool + ' ' + ['has slid off the desk, out of reach', 'is buried under the worksheets', 'got left in the bag'][Math.floor(e2 * 97) % 3] + '.', 'warn',
+          'Without it ' + s.name + ' cannot ask for anything. Use Communication support to put it back.');
       }
     }
 
@@ -1151,11 +1328,11 @@
     const F = this.flags, t = this.t;
     this.actKey = key;
     if (key === 'trans') {
-      const pre = t < F.precorrect ? 0.45 : 0, warn = t < F.warning;
+      const pre = t < F.precorrect ? 0.45 : 0, warn = t < F.warning;   // precorrection is spoken, the warning uses the visual schedule
       for (const s of this.students) {
         if (excused(this, s)) continue;
         convert(this, s, ENG, REG, 0.5);
-        const mag = (0.1 + 0.3 * s.tr.predict) * (1 - pre) * (warn ? 1 - 0.6 * s.tr.predict : 1) * (1 - 0.6 * s.L.flex) * (1 - 0.7 * s.predictMod);
+        const mag = (0.1 + 0.3 * s.tr.predict) * (1 - pre * (0.4 + 0.6 * s.def.comm.verbal)) * (warn ? 1 - 0.6 * s.tr.predict : 1) * (1 - 0.6 * s.L.flex) * (1 - 0.7 * s.predictMod);
         s.transStart = t; s.transBad = false;
         s.pulse += mag;
         if (mag > 0.2) { seedBlob(this, s, 5); s.lastA = 'Sudden change of activity'; s.lastATime = t; }
@@ -1183,9 +1360,11 @@
       otrPerMin: st.ledTicks ? st.otr / (st.ledTicks / 60) : 0,
       lostMinutes: st.lostTicks / 60, removals: st.removals,
       reinforcedProblem: st.reinforcedProblem, reinforcedAppropriate: st.reinforcedAppropriate,
-      honored: st.honored, missed: st.missed,
+      honored: st.honored, missed: st.missed, peerReinforced: st.peerReinforced, friction: st.friction,
+      learned: this.students.reduce((a, s) => a + s.know, 0) / this.students.length,
       students: this.students.map(s => ({
-        name: s.name, fn: s.fn, seek: !!s.def.seek, hypothesis: s.hypothesis,
+        name: s.name, fn: s.fn, fn2: s.fn2, seek: !!s.def.seek, hypothesis: s.hypothesis, learned: s.know,
+        setting: s.setting ? s.setting.label : null, settingGood: !!(s.setting && s.setting.good), settingMet: s.settingMet,
         onTask: s.ticks ? s.onSum / s.ticks : 0, incidents: s.incidents,
         dH: s.h - s.h0, dAlt: s.alt - s.alt0, lost: s.lostTicks / 60,
         gained: s.gained.slice(), faded: s.lost.slice(), has: LEARN_KEYS.filter(k => s.has[k])
@@ -1193,7 +1372,7 @@
     };
   };
 
-  const api = { Sim, N, CELLS, ROSTER, ACTIONS, CLASS_ACTIONS, ACTIVITIES, SCHEDULE, SESSION_LEN, FUNCTIONS, STATE_NAMES, LEARN, LEARN_KEYS, ROUTE_LABEL, level, LEVERS, LEVER_GROUPS, EXAMPLES, CONDITIONS, POLICIES, METRICS, runTest, summarise,
+  const api = { Sim, N, CELLS, ROSTER, ACTIONS, CLASS_ACTIONS, ACTIVITIES, SCHEDULE, SESSION_LEN, FUNCTIONS, STATE_NAMES, LEARN, LEARN_KEYS, ROUTE_LABEL, level, REL, RELATIONS, SETTING, fnW, LEVERS, LEVER_GROUPS, EXAMPLES, CONDITIONS, POLICIES, METRICS, runTest, summarise,
     S: { REG, ENG, OFF, AGI, ACT, REC }, problemLevel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ClassroomModel = api;
 })(typeof window !== 'undefined' ? window : globalThis);

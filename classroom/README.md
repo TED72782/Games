@@ -104,6 +104,40 @@ Slow variables set the rule probabilities:
 - Per-student traits: attention regulation, reactivity, sensory sensitivity, peer
   susceptibility, task fit, recovery speed, need for predictability.
 
+### What makes the students more like real ones
+
+- **Two functions each.** Every student has a main function and a second, weaker one,
+  each with its own motivation level. Whichever pulls harder at that moment leads, so the
+  function shifts with context: escape during hard independent work, attention during
+  partner work. A consequence matching the second function only reinforces while that
+  need is active (Beavers, Iwata & Lerman, 2013).
+- **Peer attention.** A student with an attention function who is being disruptive in
+  front of watching neighbours can get a laugh. That strengthens the habit without the
+  teacher doing anything, and it cancels the effect of planned ignoring. The audience
+  shrinks with the group contingency, with praise for neighbours who keep working, and
+  with seating (Solomon & Wahler, 1973; Broussard & Northup, 1997).
+- **Setting events.** Each day about one student in four arrives having slept badly,
+  skipped breakfast, missed medication, had trouble at home or on the bus; a few arrive
+  after a good morning. This shifts reactivity, attention, fatigue and baseline stress
+  for the day. The trainee sees only a clue. An early calm check-in reveals the cause and
+  removes most of the added stress (Horner, Day & Day, 1997).
+- **Relationships.** Three friendships and three pairs with friction. Friends seated
+  together influence each other more, steady each other when calm, and are a bigger
+  audience. Pairs with friction raise each other's stress, do not pick up each other's
+  engagement, and produce occasional provocations. Seating is the lever.
+- **Academic learning.** Each student has a "lesson learned" level that grows only while
+  engaged, in an activity that teaches, with work near the right level of challenge.
+  Work that is too hard or too easy teaches little, and time out of the lesson teaches
+  nothing, so a calm room is not enough (Gettinger & Seibert, 2002). Some of each day's
+  learning carries into the student's skill level the next day.
+- **Communication.** Each student has a communication profile. For students with limited
+  speech, spoken redirection, precorrection and debriefs do less and visual supports do
+  more. Three students rely on picture cards or a board, which can go out of reach; until
+  the teacher restores it they cannot make requests. One student goes silent when
+  anxious and gives no early warning in the log. The **Communication support** move
+  restores a system, models asking on it, and prompts a request (Carr & Durand, 1985;
+  Sennott, Light & McNaughton, 2016).
+
 ### Learning
 
 Each student has ten learnable behaviors with a strength from 0 to 1. One becomes
@@ -164,11 +198,11 @@ read off the cell mix. They are not scripted.
 
 `sim-check.js` runs three scripted teachers over six seeds. Typical output:
 
-| Teacher | Class on-task | Peak incidents | Problem-behavior habit | Replacement skill |
-| --- | --- | --- | --- | --- |
-| Passive (does nothing) | about 48% | about 4 | unchanged | slightly down |
-| Reactive (reprimands, removal, gives in) | about 54% | about 1.5 | up | down |
-| Skilled (antecedent strategies, praise, function-matched responses) | about 78% | 0 | down | up |
+| Teacher | Class on-task | Peak incidents | Lesson learned | Problem-behavior habit | Replacement skill |
+| --- | --- | --- | --- | --- | --- |
+| Passive (does nothing) | about 41% | about 6 | about 32% | slightly up | slightly down |
+| Reactive (reprimands, removal, gives in) | about 47% | about 3 | about 36% | up | down |
+| Skilled (antecedent strategies, praise, function-matched responses, morning check-ins) | about 78% | 0 | about 65% | down | up |
 
 The reactive teacher gets a quieter room today and a harder one tomorrow, which is the
 trap the simulation is built to make visible.
@@ -248,10 +282,20 @@ student as a cellular automaton, so that part of the design is new and unvalidat
 - Students are composites. A disability category does not determine behavior or its
   function, and real functional behavior assessment takes repeated direct observation and
   a team that includes the family.
+- The relationships, setting events and communication profiles are a small fixed set.
+  Real classes have far more variety, and relationships change over time.
 - A natural next step is a study with teacher educators: do trainees' choices in the
   simulation track expert ratings, and does practice here transfer?
 
 ## References
+
+Added for the student-realism features: Beavers, Iwata & Lerman (2013), thirty years of
+research on the functional analysis of problem behavior, *JABA*; Broussard & Northup
+(1997), peer attention in functional analysis, *School Psychology Quarterly*; Solomon &
+Wahler (1973), peer reinforcement control of classroom problem behavior, *JABA*; Horner,
+Day & Day (1997), setting events and neutralizing routines, *JABA*; Gettinger & Seibert
+(2002), academic learning time, *Best Practices in School Psychology IV*; Sennott, Light &
+McNaughton (2016), AAC modeling intervention research review, *RPSD*.
 
 Full reference list: open **Research basis** in the app, or see the bottom of
 `index.html`.

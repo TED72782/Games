@@ -72,7 +72,7 @@ main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
 
-.meters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 620px) { .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .meter b { display: block; font: 700 22px/1.1 var(--display); font-variant-numeric: tabular-nums; }
 .meter span { font-size: 12px; color: var(--muted); }
@@ -91,6 +91,7 @@ main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr
 .learn > div { display: grid; gap: 3px; align-content: start; }
 .lrow { display: grid; grid-template-columns: minmax(0, 1fr) 46px 12px; align-items: center; gap: 6px; color: var(--muted); }
 .lrow.has { color: var(--ink); font-weight: 700; }
+.lrow.know { grid-template-columns: auto minmax(0, 1fr) 34px; margin: 8px 0 2px; font-size: 13px; } .lrow.know i { height: 8px; } .lrow.know em { font-style: normal; text-align: right; }
 .lrow i { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .lrow b { display: block; height: 100%; background: var(--good); }
 .lrow.neg b { background: var(--warn); }
@@ -207,6 +208,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
           <div class="meter"><b id="mAvg">0%</b><span>session average</span></div>
           <div class="meter"><b id="mPR">0 : 0</b><span>praise : reprimand</span></div>
           <div class="meter"><b id="mOtr">0.0</b><span>questions per minute (aim 3 to 5 when leading)</span></div>
+          <div class="meter"><b id="mLearn">0%</b><span>of today's lesson learned</span></div>
           <div class="meter"><b id="mNoise">low</b><span>room noise · <span id="mPeaks">0</span> peak incidents</span></div>
         </div>
         <canvas id="chart" width="860" height="110" aria-label="Class on-task percentage over the session"></canvas>
@@ -265,6 +267,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
       <li>The label under each name gives the phase: Calm, Trigger, Agitation, Acceleration, Peak, De-escalation, Recovery.</li>
       <li>Click a student to open their card: strengths, supports on their plan, what they are doing now, and a note of each time you responded to them.</li>
       <li>The <b>Observation log</b> lists what happens in the room, including events that set students off.</li>
+      <li>The card also says how the student communicates, who they are friends with and who they clash with, and anything you noticed when they arrived.</li>
     </ul>
 
     <h3>Making moves</h3>
@@ -281,10 +284,20 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
     <h3>Working out the function</h3>
     <p>Every student's problem behavior gets them something: attention, escape from a task, a preferred item, or a sensory need. Watch what comes before the behavior and what your responses change, then record your guess in <b>Your hypothesis</b> on the student card. Responses that match the function work best. Responses that hand over what the behavior is for, right after the behavior, calm things now and make it stronger later.</p>
 
+    <h3>What makes these students like real ones</h3>
+    <ul>
+      <li><b>More than one reason.</b> Each student has a main function and a second one. Which is in play shifts with the activity: a student who avoids writing in independent work may play to the crowd in partner work. Watch the context before you respond.</li>
+      <li><b>Classmates are an audience.</b> When neighbours laugh, that is attention you did not give and cannot withhold. Planned ignoring fails while it continues. Praise the classmates who keep working, run the group contingency, or change the seating.</li>
+      <li><b>Bad mornings.</b> Some days a student arrives tired, hungry, off their medication or upset. You see only a clue in the log and on their card. A <b>Calm check-in</b> early on finds out what happened and softens the day.</li>
+      <li><b>Friends and friction.</b> Friends pull each other along, on task or off. Students who clash set each other off when seated together. Use <b>Swap seats</b>.</li>
+      <li><b>Different ways of communicating.</b> Some students speak little and ask with pictures, a board or gestures. Spoken directions and talk-only debriefs do less for them. If a <b>can't ask</b> badge appears, their system is out of reach: use <b>Communication support</b>. The same move prompts any student to ask instead of act out.</li>
+      <li><b>The lesson counts.</b> Each student's card shows how much of today's lesson they have learned. It grows only while they are engaged with work at the right level. A quiet room with nobody learning is not a win.</li>
+    </ul>
+
     <h3>Help settings</h3>
     <ul>
       <li><b>Coach notes</b> explain each move against the research. Turn them off to test yourself.</li>
-      <li><b>Show functions</b> reveals each student's function on their card.</li>
+      <li><b>Show functions</b> reveals each student's two functions, which one is pulling hardest now, and what happened before school.</li>
       <li><b>Show grids</b> replaces the characters' desks with the cell grids that drive them.</li>
     </ul>
 

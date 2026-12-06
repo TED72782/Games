@@ -27,8 +27,12 @@ const policies = {
       if (t === seg[1] - 30) return sim.classAct('warning');
     }
     const match = { attention: 'checkin', escape: 'help', tangible: 'firstThen', sensory: 'sensory' };
+    const lost = sim.students.find(s => s.commOut && t >= s.until.away);
+    if (lost) return sim.act('comm', lost.id);
     const reqr = sim.students.find(s => s.requesting);
-    if (reqr) return sim.act(reqr.fn === 'escape' ? 'brk' : reqr.fn === 'attention' ? 'praise' : match[reqr.fn], reqr.id);
+    if (reqr) return sim.act(reqr.reqFn === 'escape' ? 'brk' : reqr.reqFn === 'attention' ? 'praise' : reqr.reqFn === 'tangible' ? 'giveItem' : 'sensory', reqr.id);
+    const rough = sim.students.find(s => s.setting && !s.setting.good && !s.settingMet && t >= s.until.away && s.phase !== 'peak');
+    if (rough && t > 5) return sim.act('checkin', rough.id);
     const hot = sim.students.find(s => (s.phase === 'accel' || s.phase === 'peak') && !s.inCalm && t >= s.until.away);
     if (hot) return sim.act('calmSpace', hot.id);
     const agi = sim.students.find(s => (s.phase === 'agitation' || s.phase === 'trigger') && !s.inCalm && t >= s.until.calm);
@@ -48,19 +52,20 @@ const policies = {
 
 const seeds = [1, 2, 3, 4, 5, 6];
 for (const [name, policy] of Object.entries(policies)) {
-  const acc = { on: 0, inc: 0, lost: 0, dH: 0, dAlt: 0 };
+  const acc = { on: 0, inc: 0, lost: 0, dH: 0, dAlt: 0, learned: 0, peer: 0, fr: 0 };
   const per = {}, learned = {};
   for (const seed of seeds) {
     const sim = new M.Sim({ seed });
     while (!sim.done) { policy(sim); sim.step(); }
     const r = sim.summary();
     r.students.forEach(st => { st.gained.forEach(k => { learned[k] = (learned[k] || 0) + 1; }); });
-    acc.on += r.onTask; acc.inc += r.incidents; acc.lost += r.lostMinutes;
+    acc.learned += r.learned; acc.peer += r.peerReinforced; acc.fr += r.friction; acc.on += r.onTask; acc.inc += r.incidents; acc.lost += r.lostMinutes;
     r.students.forEach(s => { acc.dH += s.dH / 8; acc.dAlt += s.dAlt / 8; (per[s.name] = per[s.name] || [0, 0]); per[s.name][0] += s.onTask; per[s.name][1] += s.incidents; });
   }
   const n = seeds.length;
   console.log(name.padEnd(9), 'on-task', (100 * acc.on / n).toFixed(0) + '%', '| peaks', (acc.inc / n).toFixed(1),
-    '| student-min lost', (acc.lost / n).toFixed(1), '| habit', (acc.dH / n).toFixed(3), '| replacement', (acc.dAlt / n).toFixed(3));
+    '| student-min lost', (acc.lost / n).toFixed(1), '| habit', (acc.dH / n).toFixed(3), '| replacement', (acc.dAlt / n).toFixed(3),
+    '| lesson learned', (100 * acc.learned / n).toFixed(0) + '%', '| peer laughs', (acc.peer / n).toFixed(1), '| friction', (acc.fr / n).toFixed(1));
   console.log('   ', Object.entries(per).map(([k, v]) => k + ' ' + (100 * v[0] / n).toFixed(0) + '%/' + (v[1] / n).toFixed(1)).join('  '));
   console.log('    newly learned per session:', Object.entries(learned).map(([k, v]) => k + ' ' + (v / n).toFixed(1)).join(', ') || 'nothing');
 }

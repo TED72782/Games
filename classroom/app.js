@@ -209,6 +209,7 @@
       }
       const badges = [];
       if (s.requesting) badges.push(['asking!', '--accent', true]);
+      if (s.commOut) badges.push(['can\'t ask', '--warn', true]);
       if (s.needsDebrief && s.phase === 'recovery') badges.push(['debrief?', '--accent']);
       if (s.firstThen) badges.push(['first-then', '--good']);
       if (sim.t < s.until.ignore) badges.push(['ignoring', '--muted']);
@@ -466,6 +467,7 @@
       drawToon(s, bx, by, now, !s.inCalm);
       const badges = [];
       if (s.requesting) badges.push(['asking!', '--accent', true]);
+      if (s.commOut) badges.push(['can\'t ask', '--warn', true]);
       if (s.needsDebrief && s.phase === 'recovery') badges.push(['debrief?', '--accent']);
       if (s.firstThen) badges.push(['first-then', '--good']);
       if (sim.t < s.until.ignore) badges.push(['ignoring', '--muted']);
@@ -555,19 +557,26 @@
     const s = sim.students[selected], d = s.def, ph = PHASES[s.phase] || PHASES.calm;
     const showFn = $('showFn').checked;
     const abc = sim.abc.filter(a => a.sid === s.id).slice(-3).reverse();
-    const key = [selected, s.phase, s.behavior, showFn, abc.length, s.hypothesis, Math.round(s.fr[1] * 20), Math.round(s.fr[2] * 20), Math.round((s.fr[3] + s.fr[4]) * 20), M.LEARN_KEYS.map(k => Math.round(M.level(s, k) * 25)).join('.'), Math.round(s.recept * 4), Math.round(s.vuln * 4)].join('|');
+    const key = [selected, s.phase, s.behavior, showFn, abc.length, s.hypothesis, Math.round(s.fr[1] * 20), Math.round(s.fr[2] * 20), Math.round((s.fr[3] + s.fr[4]) * 20), M.LEARN_KEYS.map(k => Math.round(M.level(s, k) * 25)).join('.'), Math.round(s.recept * 4), Math.round(s.vuln * 4), Math.round(s.know * 50), s.commOut, s.settingKnown, s.lead, sim.seats.join('')].join('|');
     if (!force && key === cardKey) return;
     // Do not rebuild while the trainee is using the hypothesis menu.
     if (!force && document.activeElement && document.activeElement.id === 'hyp') return;
     cardKey = key;
-    const fnLabel = M.FUNCTIONS[s.fn] + (s.fn === 'sensory' ? (d.seek ? ' (seeks movement)' : ' (avoids noise)') : '');
+    const fnText = f => M.FUNCTIONS[f] + (f === 'sensory' ? (d.seek ? ' (seeks movement)' : ' (avoids noise)') : '');
+    const fnLabel = fnText(s.fn) + '. Sometimes also: ' + fnText(s.fn2).toLowerCase() + '. Strongest pull right now: ' + M.FUNCTIONS[s.lead].toLowerCase() + '.';
+    const names = v => sim.students.filter(o => M.REL[s.id][o.id] === v).map(o => o.name + (['L', 'R', 'U', 'D'].some(k => s.nb[k] === o) ? ' (sits next to)' : ''));
+    const friends = names(1), foes = names(-1);
     $('card').innerHTML =
       '<div class="who"><h2>' + esc(s.name) + '</h2><span class="muted">age ' + d.age + ' · ' + esc(d.elig) + '</span>' +
       '<span class="pill" style="--c:var(' + ph[1] + ')">' + ph[0] + '</span></div>' +
       '<p class="behavior">Right now: ' + esc(s.behavior) + '</p>' +
       '<div class="mix" role="img" aria-label="Share of cells in each state">' + s.fr.map((v, i) => '<i style="width:' + (v * 100).toFixed(1) + '%;background:var(' + STATE_VARS[i] + ')"></i>').join('') + '</div>' +
       '<div class="facts"><div><b>Strengths</b> ' + esc(d.strengths) + '</div><div><b>Supports on the plan</b> ' + esc(d.supports) + '</div>' +
+      '<div><b>Communicates</b> ' + esc(d.comm.label) + (s.commOut ? ' <span class="no">The ' + esc(d.comm.tool) + ' is out of reach.</span>' : '') + '</div>' +
+      '<div><b>With classmates</b> ' + esc((friends.length ? 'Friends with ' + friends.join(' and ') + '. ' : '') + (foes.length ? 'Friction with ' + foes.join(' and ') + '.' : '') || 'No strong ties either way.') + '</div>' +
+      (s.setting ? '<div><b>This morning</b> ' + esc(s.setting.clue.charAt(0).toUpperCase() + s.setting.clue.slice(1)) + '.' + (s.settingKnown || showFn ? ' <i>' + esc(s.setting.label) + '.</i>' : '') + '</div>' : '') +
       (showFn ? '<div><b>Function of behavior</b> ' + esc(fnLabel) + '</div>' : '') + '</div>' +
+      '<div class="lrow pos has know" title="How much of today\'s lesson has been learned. It grows while the student is engaged with work at the right level."><span>Today\'s lesson learned</span><i><b style="width:' + Math.round(s.know * 100) + '%"></b></i><em>' + Math.round(s.know * 100) + '%</em></div>' +
       '<div class="hyp"><label for="hyp">Your hypothesis: the behavior gets</label><select id="hyp">' +
       '<option value="">not sure yet</option>' + Object.keys(M.FUNCTIONS).map(k => '<option value="' + k + '"' + (s.hypothesis === k ? ' selected' : '') + '>' + M.FUNCTIONS[k].toLowerCase() + '</option>').join('') + '</select></div>' +
       '<h3>What ' + esc(s.name) + ' is learning</h3><div class="learn">' + [true, false].map(side => '<div>' + M.LEARN_KEYS.filter(k => M.LEARN[k].good === side).map(k => {
@@ -628,6 +637,7 @@
     $('mOtr').textContent = sum.otrPerMin.toFixed(1);
     $('mNoise').textContent = sim.noise < 0.2 ? 'low' : sim.noise < 0.4 ? 'medium' : 'high';
     $('mPeaks').textContent = sum.incidents;
+    $('mLearn').textContent = pct(sum.learned);
     $('clock').textContent = fmt(sim.t);
     $('actName').textContent = sim.activity().name;
     $('playhead').style.left = (100 * sim.t / M.SESSION_LEN) + '%';
@@ -648,6 +658,7 @@
     const r = sim.summary();
     const trend = (v, up, down) => v > 0.04 ? up : v < -0.04 ? down : 'about the same';
     const fnName = s => M.FUNCTIONS[s.fn] + (s.fn === 'sensory' ? (s.seek ? ', seeking' : ', avoiding') : '');
+    const hit = s => s.hypothesis === s.fn ? ' ✓' : s.hypothesis === s.fn2 ? ' (second function)' : ' ✗';
     const right = r.students.filter(s => s.hypothesis === s.fn).length, guessed = r.students.filter(s => s.hypothesis).length;
     const ratio = r.reprimand ? (r.praise / r.reprimand).toFixed(1) + ' to 1' : r.praise ? 'all praise' : 'none given';
     const points = [];
@@ -658,6 +669,11 @@
     if (r.missed) points.push(r.missed + ' appropriate request' + (r.missed > 1 ? 's' : '') + ' went unanswered. Honoring requests is what makes them replace acting out (Carr & Durand, 1985).');
     if (r.honored) points.push('You honored ' + r.honored + ' appropriate request' + (r.honored > 1 ? 's' : '') + '. Those students are now more likely to ask next time.');
     if (r.removals) points.push('You sent students out ' + r.removals + ' time' + (r.removals > 1 ? 's' : '') + '. Check the function column: for escape-maintained behavior, removal is the reward.');
+    if (r.peerReinforced) points.push('Classmates laughed at or egged on disruptive behavior ' + r.peerReinforced + ' time' + (r.peerReinforced > 1 ? 's' : '') + '. That is reinforcement you did not deliver and cannot ignore away. A group contingency, praise for classmates who keep working, and seating all cut it down.');
+    if (r.friction) points.push('Students with friction between them set each other off ' + r.friction + ' time' + (r.friction > 1 ? 's' : '') + '. Check who sits beside whom.');
+    const rough = r.students.filter(s => s.setting && !s.settingGood), missedAm = rough.filter(s => !s.settingMet);
+    if (rough.length) points.push(rough.length + ' student' + (rough.length > 1 ? 's' : '') + ' came in carrying something from before school (noted under their names below).' + (missedAm.length ? ' You did not check in with ' + missedAm.map(s => s.name).join(' or ') + '. An early calm check-in softens a hard start.' : ' You checked in with each of them.'));
+    points.push('On average students learned ' + pct(r.learned) + ' of today\'s lesson. Calm is not the goal by itself: time out of the lesson, free access to preferred items and work that is too easy all keep the room quiet and teach little.');
     const gp = [], gn = [];
     r.students.forEach(st => st.gained.forEach(k => (M.LEARN[k].good ? gp : gn).push(st.name)));
     if (gp.length) points.push(gp.length + ' new positive behavior' + (gp.length > 1 ? 's were' : ' was') + ' learned today (' + [...new Set(gp)].join(', ') + ').');
@@ -667,9 +683,9 @@
       '<p>Day ' + sim.day + '. ' + r.minutes.toFixed(1) + ' minutes taught. Class on-task averaged <b>' + pct(r.onTask) + '</b>, with <b>' + r.incidents + '</b> peak incident' + (r.incidents === 1 ? '' : 's') +
       ' and <b>' + r.lostMinutes.toFixed(1) + '</b> student-minutes away from instruction. Praise to reprimand: <b>' + ratio + '</b> (' + r.praise + ' : ' + r.reprimand + ').</p>' +
       '<h3>What to take from it</h3><ul>' + points.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>' +
-      '<h3>Student by student</h3><div class="tablewrap"><table><thead><tr><th>Student</th><th>Function</th><th>Your hypothesis</th><th>On-task</th><th>Peaks</th><th>Learned today</th><th>Faded today</th></tr></thead><tbody>' +
-      r.students.map(s => '<tr><td>' + esc(s.name) + '</td><td>' + esc(fnName(s)) + '</td><td class="' + (s.hypothesis ? (s.hypothesis === s.fn ? 'yes' : 'no') : '') + '">' +
-        (s.hypothesis ? esc(M.FUNCTIONS[s.hypothesis]) + (s.hypothesis === s.fn ? ' ✓' : ' ✗') : 'none recorded') + '</td><td>' + pct(s.onTask) + '</td><td>' + s.incidents + '</td><td>' +
+      '<h3>Student by student</h3><div class="tablewrap"><table><thead><tr><th>Student</th><th>Function</th><th>Your hypothesis</th><th>On-task</th><th>Lesson</th><th>Peaks</th><th>Learned</th><th>Faded</th></tr></thead><tbody>' +
+      r.students.map(s => '<tr><td>' + esc(s.name) + (s.setting ? '<br><span class="muted">' + esc(s.setting) + '</span>' : '') + '</td><td>' + esc(fnName(s)) + '<br><span class="muted">also ' + esc(M.FUNCTIONS[s.fn2].toLowerCase()) + '</span></td><td class="' + (s.hypothesis ? (s.hypothesis === s.fn ? 'yes' : 'no') : '') + '">' +
+        (s.hypothesis ? esc(M.FUNCTIONS[s.hypothesis]) + hit(s) : 'none recorded') + '</td><td>' + pct(s.onTask) + '</td><td>' + pct(s.learned) + '</td><td>' + s.incidents + '</td><td>' +
         (s.gained.length ? s.gained.map(k => '<span class="' + (M.LEARN[k].good ? 'yes' : 'no') + '">' + M.LEARN[k].label + '</span>').join('<br>') : '–') + '</td><td>' +
         (s.faded.length ? s.faded.map(k => '<span class="' + (M.LEARN[k].good ? 'no' : 'yes') + '">' + M.LEARN[k].label + '</span>').join('<br>') : '–') + '</td></tr>').join('') + '</tbody></table></div>' +
       '<p class="note">Hypotheses: ' + right + ' of ' + guessed + ' recorded were correct. Green is a change for the better, orange a change for the worse. Students keep what they learned if you continue to the next day.</p>' +
@@ -685,7 +701,8 @@
     for (let i = 0; i < 12; i++) sim.step();          // settle the grids so the room opens mid-lesson
     sim.t = 0; sim.history.length = 0; sim.log.length = 0; sim.stats.ledTicks = 0; sim.learnEvents.length = 0;
     if (sim.day > 1) sim.note('event', null, 'Day ' + sim.day + ' begins. Students bring what they learned yesterday.', 'ok');
-    sim.students.forEach(s => { s.onSum = 0; s.ticks = 0; });
+    sim.students.forEach(s => { s.onSum = 0; s.ticks = 0; s.know = 0;
+      if (s.setting) sim.note('obs', s.id, s.name + ' this morning: ' + s.setting.clue + '.', s.setting.good ? 'good' : 'ok', s.setting.good ? '' : 'Something happened before school. An early, quiet check-in can take the edge off a hard start.'); });
     running = false; debriefShown = false; feedLen = -1; cardKey = ''; swapMode = false; acc = 0;
     $('swapBtn').setAttribute('aria-pressed', 'false');
     updatePlay(); renderAll(true);
