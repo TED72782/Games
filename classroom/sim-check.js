@@ -49,11 +49,12 @@ const policies = {
 const seeds = [1, 2, 3, 4, 5, 6];
 for (const [name, policy] of Object.entries(policies)) {
   const acc = { on: 0, inc: 0, lost: 0, dH: 0, dAlt: 0 };
-  const per = {};
+  const per = {}, learned = {};
   for (const seed of seeds) {
     const sim = new M.Sim({ seed });
     while (!sim.done) { policy(sim); sim.step(); }
     const r = sim.summary();
+    r.students.forEach(st => { st.gained.forEach(k => { learned[k] = (learned[k] || 0) + 1; }); });
     acc.on += r.onTask; acc.inc += r.incidents; acc.lost += r.lostMinutes;
     r.students.forEach(s => { acc.dH += s.dH / 8; acc.dAlt += s.dAlt / 8; (per[s.name] = per[s.name] || [0, 0]); per[s.name][0] += s.onTask; per[s.name][1] += s.incidents; });
   }
@@ -61,4 +62,5 @@ for (const [name, policy] of Object.entries(policies)) {
   console.log(name.padEnd(9), 'on-task', (100 * acc.on / n).toFixed(0) + '%', '| peaks', (acc.inc / n).toFixed(1),
     '| student-min lost', (acc.lost / n).toFixed(1), '| habit', (acc.dH / n).toFixed(3), '| replacement', (acc.dAlt / n).toFixed(3));
   console.log('   ', Object.entries(per).map(([k, v]) => k + ' ' + (100 * v[0] / n).toFixed(0) + '%/' + (v[1] / n).toFixed(1)).join('  '));
+  console.log('    newly learned per session:', Object.entries(learned).map(([k, v]) => k + ' ' + (v / n).toFixed(1)).join(', ') || 'nothing');
 }

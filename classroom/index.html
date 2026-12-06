@@ -87,6 +87,15 @@ main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr
 .mix i { display: block; height: 100%; }
 .facts { margin: 8px 0 0; display: grid; gap: 4px; font-size: 14px; }
 .facts b { color: var(--muted); font-weight: 700; }
+.learn { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 3px 16px; font-size: 13px; }
+.learn > div { display: grid; gap: 3px; align-content: start; }
+.lrow { display: grid; grid-template-columns: minmax(0, 1fr) 46px 12px; align-items: center; gap: 6px; color: var(--muted); }
+.lrow.has { color: var(--ink); font-weight: 700; }
+.lrow i { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.lrow b { display: block; height: 100%; background: var(--good); }
+.lrow.neg b { background: var(--warn); }
+.lrow em { font-style: normal; font-size: 10px; }
+.lrow.pos em { color: var(--good); } .lrow.neg em { color: var(--warn); }
 .hyp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; min-height: 34px; }
 .abc { margin: 0; padding: 0; list-style: none; font-size: 13px; display: grid; gap: 5px; }
@@ -130,7 +139,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
 <div class="wrap">
   <header class="bar">
     <h1>Automata Classroom</h1>
-    <div class="clock" aria-live="off"><span id="clock">00:00</span> <small>/ 20:00 · <span id="actName">Whole-group lesson</span></small></div>
+    <div class="clock" aria-live="off"><span id="clock">00:00</span> <small>/ 20:00 · <span id="dayNo">Day 1</span> · <span id="actName">Whole-group lesson</span></small></div>
     <div class="controls">
       <button class="btn primary" id="play" type="button">Start session</button>
       <div class="seg" role="group" aria-label="Speed">
@@ -142,7 +151,8 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
       <label class="check"><input type="checkbox" id="showFn"> Show functions</label>
       <label class="check"><input type="checkbox" id="gridsOn"> Show grids</label>
       <button class="btn" id="endBtn" type="button">End and debrief</button>
-      <button class="btn" id="newBtn" type="button">New session</button>
+      <button class="btn" id="nextBtn" type="button">Next day</button>
+      <button class="btn" id="newBtn" type="button">New class</button>
       <button class="btn" id="helpBtn" type="button">Instructions</button>
       <button class="btn" id="gridsBtn" type="button">Reading the grids</button>
       <button class="btn" id="aboutBtn" type="button">Research basis</button>
@@ -209,7 +219,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
     <ul>
       <li>Press <b>Start session</b>. Press it again, or Space, to pause. You can make moves while paused.</li>
       <li><b>1×, 2×, 4×</b> set the speed. At 1× the block takes about four minutes.</li>
-      <li><b>End and debrief</b> stops early and shows your results. <b>New session</b> starts over with new events.</li>
+      <li><b>End and debrief</b> stops early and shows your results. <b>Next day</b> teaches the same students again with everything they have learned. <b>New class</b> resets them.</li>
     </ul>
 
     <h3>Reading the room</h3>
@@ -241,8 +251,19 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
       <li><b>Show grids</b> replaces the characters' desks with the cell grids that drive them.</li>
     </ul>
 
+    <h3>Students learn from you</h3>
+    <p>Each student can learn ten behaviors, five helpful and five unhelpful. They are listed on the student card with a strength bar. A behavior becomes established when its bar passes halfway, and fades if it drops well below.</p>
+    <ul>
+      <li><b>Helpful:</b> asks for what they need, calms self down, sticks with hard work, supports classmates, handles changes.</li>
+      <li><b>Unhelpful:</b> acts out to get needs met, gives up or avoids work, copies disruptive classmates, pushes back at adults, waits for an adult before starting.</li>
+      <li><b>What you do</b> teaches them. Praise for working builds persistence. Public reprimands build pushing back. Help nobody needed builds waiting for an adult.</li>
+      <li><b>What they watch</b> teaches them. A student who sees a neighbour's outburst pay off starts to copy it. One who sees a neighbour praised works harder.</li>
+      <li><b>The room</b> teaches them. Work that is too hard with no help builds giving up. Prepared transitions build handling change. Team points build supporting classmates.</li>
+      <li>Established behaviors change what you see: a student may take slow breaths unprompted, help a neighbour, cross their arms and turn away, or sit waiting with a question mark.</li>
+    </ul>
+
     <h3>The debrief</h3>
-    <p>At the end you see class on-task time, peak incidents, your praise-to-reprimand ratio, questions per minute, whether your hypotheses were right, and whether each student's problem behavior and appropriate asking grew stronger or weaker because of what you did.</p>
+    <p>At the end you see class on-task time, peak incidents, your praise-to-reprimand ratio, questions per minute, whether your hypotheses were right, and which behaviors each student learned or lost that day. From there you can teach the next day or start a new class.</p>
 
     <h3>Keys</h3>
     <p>Space: pause or resume. Q: ask the class. 1 to 8: select a student by seat. Esc: close a panel.</p>
@@ -299,6 +320,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
       <li><b>Extinction has side effects.</b> Planned ignoring of attention-maintained behavior produces a temporary burst, smaller when the replacement behavior is being reinforced (Lerman et al., 1999).</li>
       <li><b>Instruction is prevention.</b> Opportunities to respond, behavior-specific praise, active supervision, precorrection and group contingencies raise engagement (Simonsen et al., 2008; Stichter et al., 2009; MacSuga-Gage &amp; Simonsen, 2015; Colvin et al., 1997; Bowman-Perrott et al., 2016). On-task time rises steadily with the praise-to-reprimand ratio, with no magic threshold (Caldarella et al., 2020).</li>
       <li><b>Phase decides the response.</b> Empathy and help work in agitation; demands and public correction during acceleration escalate; peak is about safety; debriefing waits for recovery (Colvin &amp; Scott, 2015).</li>
+      <li><b>Students learn.</b> Each student has ten learnable behaviors whose strength moves with direct consequences, with what they watch happen to desk neighbours (vicarious reinforcement; Bandura, 1977; Kazdin, 1973), and with classroom conditions. Repeated public correction builds adult-directed pushback, following work on coercive interaction cycles (Patterson, 1982; Shores, Gunter &amp; Jack, 1993). Constant adult proximity and unneeded help build prompt dependence (Giangreco et al., 1997). Learning carries over when you teach the next day.</li>
       <li><b>Students differ.</b> Attention regulation, reactivity, sensory sensitivity, need for predictability and task fit vary by student. Baseline attention for students with ADHD follows classroom observation data: about 75% on-task against 88% for peers (Kofler et al., 2008).</li>
       <li><b>Peers matter, and teaching moderates it.</b> Disruption spreads between neighbours, less so when instruction is engaging (Müller et al., 2018; Alharbi et al., 2021).</li>
     </ul>
@@ -312,6 +334,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
     <h3>References</h3>
     <ul class="refs">
       <li>Alharbi, K., Cristea, A. I., Shi, L., Tymms, P., &amp; Brown, C. (2021). Agent-based classroom environment simulation: The effect of disruptive schoolchildren's behaviour versus teacher control over neighbours. <i>Artificial Intelligence in Education</i>.</li>
+      <li>Bandura, A. (1977). <i>Social learning theory</i>. Prentice Hall.</li>
       <li>Bowman-Perrott, L., Burke, M. D., Zaini, S., Zhang, N., &amp; Vannest, K. (2016). Promoting positive behavior using the Good Behavior Game: A meta-analysis of single-case research. <i>Journal of Positive Behavior Interventions, 18</i>(3).</li>
       <li>Caldarella, P., Larsen, R. A. A., Williams, L., Downs, K. R., Wills, H. P., &amp; Wehby, J. H. (2020). Effects of teachers' praise-to-reprimand ratios on elementary students' on-task behaviour. <i>Educational Psychology</i>.</li>
       <li>Carr, E. G., &amp; Durand, V. M. (1985). Reducing behavior problems through functional communication training. <i>Journal of Applied Behavior Analysis, 18</i>, 111–126.</li>
@@ -323,13 +346,16 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
       <li>Greenberg, J. M., &amp; Hastings, S. P. (1978). Spatial patterns for discrete models of diffusion in excitable media. <i>SIAM Journal on Applied Mathematics, 34</i>, 515–523.</li>
       <li>Hanley, G. P., Iwata, B. A., &amp; McCord, B. E. (2003). Functional analysis of problem behavior: A review. <i>Journal of Applied Behavior Analysis, 36</i>, 147–185.</li>
       <li>Iwata, B. A., Dorsey, M. F., Slifer, K. J., Bauman, K. E., &amp; Richman, G. S. (1994). Toward a functional analysis of self-injury. <i>Journal of Applied Behavior Analysis, 27</i>, 197–209.</li>
+      <li>Kazdin, A. E. (1973). The effect of vicarious reinforcement on attentive behavior in the classroom. <i>Journal of Applied Behavior Analysis, 6</i>, 71–78.</li>
       <li>Kofler, M. J., Rapport, M. D., &amp; Alderson, R. M. (2008). Quantifying ADHD classroom inattentiveness, its moderators, and variability: A meta-analytic review. <i>Journal of Child Psychology and Psychiatry, 49</i>, 59–69.</li>
       <li>Laraway, S., Snycerski, S., Michael, J., &amp; Poling, A. (2003). Motivating operations and terms to describe them. <i>Journal of Applied Behavior Analysis, 36</i>, 407–414.</li>
       <li>Lerman, D. C., Iwata, B. A., &amp; Wallace, M. D. (1999). Side effects of extinction: Prevalence of bursting and aggression during the treatment of self-injurious behavior. <i>Journal of Applied Behavior Analysis, 32</i>, 1–8.</li>
       <li>MacSuga-Gage, A. S., &amp; Simonsen, B. (2015). Examining the effects of teacher-directed opportunities to respond on student outcomes: A systematic review. <i>Education and Treatment of Children, 38</i>, 211–239.</li>
       <li>Müller, C. M., Hofmann, V., Begert, T., &amp; Cillessen, A. H. N. (2018). Peer influence on disruptive classroom behavior depends on teachers' instructional practice. <i>Journal of Applied Developmental Psychology, 56</i>, 99–108.</li>
       <li>National Center for Education Statistics. (2024). Students with disabilities. <i>Condition of Education</i>.</li>
+      <li>Patterson, G. R. (1982). <i>Coercive family process</i>. Castalia.</li>
       <li>Shogren, K. A., Faggella-Luby, M. N., Bae, S. J., &amp; Wehmeyer, M. L. (2004). The effect of choice-making as an intervention for problem behavior: A meta-analysis. <i>Journal of Positive Behavior Interventions, 6</i>, 228–237.</li>
+      <li>Shores, R. E., Gunter, P. L., &amp; Jack, S. L. (1993). Classroom management strategies: Are they setting events for coercion? <i>Behavioral Disorders, 18</i>, 92–102.</li>
       <li>Simonsen, B., Fairbanks, S., Briesch, A., Myers, D., &amp; Sugai, G. (2008). Evidence-based practices in classroom management: Considerations for research to practice. <i>Education and Treatment of Children, 31</i>(3), 351–380.</li>
       <li>Stichter, J. P., Lewis, T. J., Whittaker, T. A., Richter, M., Johnson, N. W., &amp; Trussell, R. P. (2009). Assessing teacher use of opportunities to respond and effective classroom management strategies. <i>Journal of Positive Behavior Interventions, 11</i>, 68–81.</li>
       <li>Sutherland, K. S., Wehby, J. H., &amp; Copeland, S. R. (2000). Effect of varying rates of behavior-specific praise on the on-task behavior of students with EBD. <i>Journal of Emotional and Behavioral Disorders, 8</i>, 2–8.</li>

@@ -66,6 +66,40 @@ Slow variables set the rule probabilities:
 - Per-student traits: attention regulation, reactivity, sensory sensitivity, peer
   susceptibility, task fit, recovery speed, need for predictability.
 
+### Learning
+
+Each student has ten learnable behaviors with a strength from 0 to 1. One becomes
+established at 0.5 and fades below 0.35.
+
+| Helpful | Unhelpful |
+| --- | --- |
+| Asks for what they need | Acts out to get needs met |
+| Calms self down | Gives up or avoids work |
+| Sticks with hard work | Copies disruptive classmates |
+| Supports classmates | Pushes back at adults |
+| Handles changes | Waits for an adult before starting |
+
+Strength moves through three routes:
+
+- **Direct consequences.** Praise while working builds persistence; an early check-in
+  builds self-calming; public reprimands and removal build pushback (coercive cycles:
+  Patterson, 1982; Shores, Gunter & Jack, 1993); help that was not needed builds waiting
+  for an adult.
+- **Watching neighbours.** When a desk neighbour's problem behavior pays off, the
+  observer's tendency to copy rises; when a neighbour is praised or has a request
+  honored, the observer's persistence or asking rises (Bandura, 1977; Kazdin, 1973).
+- **Conditions.** Unassisted work that is too hard builds avoidance. Prepared transitions
+  build flexibility. A group contingency builds supporting classmates. A paraeducator
+  seated beside a student for long stretches builds dependence (Giangreco et al., 1997).
+
+Established behaviors feed back into the rules (for example, self-calming raises the
+rate at which agitated cells settle) and change the animation: slow breathing, helping a
+neighbour, crossed arms turned away from the teacher, waiting with a question mark,
+slumping over pushed-away work, or imitating a neighbour's off-task style.
+
+**Next day** starts a new block with the same students and everything they have learned.
+**New class** resets them. Learning is kept in memory only, so it is lost on reload.
+
 Phase labels (calm, trigger, agitation, acceleration, peak, de-escalation, recovery) are
 read off the cell mix. They are not scripted.
 

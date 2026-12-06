@@ -241,10 +241,14 @@
     const ph = s.phase;
     if (ph === 'peak') return 'peak';
     if (ph === 'accel') return 'accel';
+    if (sim.t < s.selfCalmUntil) return 'breathe';
     if (ph === 'agitation') return 'agi';
     if (ph === 'deesc') return 'deesc';
     if (ph === 'recovery') return 'recov';
     if (s.requesting) return 'ask';
+    if (sim.t < s.helpingUntil) return 'helping';
+    if (s.has.avoid && s.gap > 0.45 && s.fr[S.OFF] > 0.4) return 'giveup';
+    if (s.waiting) return 'waiting';
     if (s.fr[S.OFF] > 0.4) return 'off';
     if (ph === 'trigger') return 'trigger';
     return s.fr[S.ENG] > 0.42 ? 'work' : 'attend';
@@ -273,7 +277,9 @@
 
   function drawToon(s, cx, cy, now, seated) {
     const c = ctx, L = LOOKS[s.id], ol = colors['--outline'], pose = poseOf(s), sn = Math.sin;
-    const t = reduceMotion ? 0 : now, K = 1.25, quiet = s.id === 3 || s.id === 6, style = OFF_STYLE[s.id];
+    const t = reduceMotion ? 0 : now, K = 1.25, quiet = s.id === 3 || s.id === 6;
+    let style = OFF_STYLE[pose === 'off' && s.copyOf != null ? s.copyOf : s.id];
+    const tdir = (tvis.x || 0) > cx ? 1 : -1;
     let ox = 0, oy = 0, rot = 0, headDy = 0, eyes = 'dot', mouth = 'smile', lx = 0, ly = 0, brows = false, flush = 0, hood = false;
     let hl = [-11, 25], hr = [11, 25], shake = 0, tears = false, paper = seated ? 'plain' : null, held = null;
     switch (pose) {
@@ -314,6 +320,17 @@
       case 'break': eyes = 'happy'; hr = [11, -3]; rot = -0.05; held = 'cup'; paper = null; break;
       case 'item': eyes = 'happy'; hl = [-8, 18]; hr = [8, 18]; ly = 3; held = 'toy'; paper = null; break;
       case 'calmspace': eyes = 'closed'; hl = [-15, 30]; hr = [15, 30]; oy = sn(t / 900) * 1.5; break;
+      // learned behaviors
+      case 'breathe': eyes = 'closed'; mouth = 'o'; hl = [-6, 14]; hr = [6, 17]; oy = sn(t / 600) * 2; break;
+      case 'helping': lx = 5 * s.helpingDir; rot = 0.1 * s.helpingDir; mouth = 'talk'; if (s.helpingDir > 0) hr = [34, 10]; else hl = [-34, 10]; break;
+      case 'waiting': lx = 4 * tdir; ly = -2; mouth = 'flat'; hr = [19, -8 + sn(t / 300) * 2]; break;
+      case 'giveup': headDy = 21; rot = 0.12; eyes = 'half'; mouth = 'frown'; hl = [-24, 26]; hr = [21, 24]; paper = 'pushed'; break;
+    }
+    if (s.has.defy && (pose === 'off' || pose === 'trigger' || (pose === 'agi' && s.id !== 0 && !quiet))) {   // arms crossed, turned away from the teacher
+      style = 'defy'; hl = [8, 15]; hr = [-8, 18]; brows = true; lx = -5 * tdir; ly = 0; mouth = 'frown'; headDy = 0; rot = 0; hood = false;
+      if (eyes === 'closed') eyes = 'dot';
+      if (paper === 'doodle' || paper === 'blocks') paper = 'plain';
+      held = null;
     }
     const inT = fn => { c.save(); c.translate(cx + ox, cy + oy); c.scale(K, K); c.rotate(rot); c.lineJoin = 'round'; c.lineCap = 'round'; fn(); c.restore(); };
     const head = () => {
@@ -387,7 +404,13 @@
     // emotes above the head
     const hx = cx + ox, hy = cy + oy + (-16 + headDy - 4) * K - 30;
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    if (pose === 'off' && style === 'headdown') {
+    if (pose === 'breathe') {
+      c.strokeStyle = colors['--s-eng']; c.lineWidth = 3; c.globalAlpha = 0.5; dot(c, cx, cy - 6, 38 + sn(t / 600) * 7); c.stroke(); c.globalAlpha = 1;
+    } else if (pose === 'helping') {
+      const bxx = hx + (s.helpingDir > 0 ? 16 : -52); bubble(c, bxx, hy - 12, 36, 24, bxx + (s.helpingDir > 0 ? 8 : 24)); star(c, bxx + 18, hy, 7, colors['--good']);
+    } else if (pose === 'waiting') {
+      bubble(c, hx + 12, hy - 14, 30, 26, hx + 20); c.fillStyle = colors['--muted']; c.font = '700 17px "Bricolage Grotesque", sans-serif'; c.fillText('?', hx + 27, hy);
+    } else if (pose === 'off' && style === 'headdown') {
       c.fillStyle = colors['--ink'];
       for (let i = 0; i < 3; i++) { const p = (t / 1800 + i / 3) % 1; c.globalAlpha = 1 - p; c.font = '700 ' + (11 + p * 9) + 'px "Bricolage Grotesque", sans-serif'; c.fillText('z', hx + 20 + p * 16, hy + 14 - p * 30); }
       c.globalAlpha = 1;
@@ -489,13 +512,14 @@
   function drawPops(now) {
     const c = ctx;
     for (let i = pops.length - 1; i >= 0; i--) {
-      const p = pops[i], a = (now - p.t0) / 1500;
+      const p = pops[i], a = (now - p.t0) / (p.dur || 1500);
       if (a >= 1) { pops.splice(i, 1); continue; }
       c.save(); c.globalAlpha = a < 0.7 ? 1 : (1 - a) / 0.3; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = '700 15px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif';
       const y = p.y - (reduceMotion ? 20 : a * 34);
-      c.lineWidth = 5; c.strokeStyle = colors['--surface']; c.strokeText(p.text, p.x, y);
-      c.fillStyle = colors[p.color]; c.fillText(p.text, p.x, y);
+      const tw = c.measureText(p.text).width / 2 + 8, x = Math.max(tw, Math.min(W - tw, p.x));
+      c.lineWidth = 5; c.strokeStyle = colors['--surface']; c.strokeText(p.text, x, y);
+      c.fillStyle = colors[p.color]; c.fillText(p.text, x, y);
       if (p.star) for (let k = 0; k < 5; k++) star(c, p.x + Math.cos(k * 1.26) * (18 + a * 40), y - 6 + Math.sin(k * 1.26) * (12 + a * 26), 5, '#f4c430');
       c.restore();
     }
@@ -529,7 +553,7 @@
     const s = sim.students[selected], d = s.def, ph = PHASES[s.phase] || PHASES.calm;
     const showFn = $('showFn').checked;
     const abc = sim.abc.filter(a => a.sid === s.id).slice(-3).reverse();
-    const key = [selected, s.phase, s.behavior, showFn, abc.length, s.hypothesis, Math.round(s.fr[1] * 20), Math.round(s.fr[2] * 20), Math.round((s.fr[3] + s.fr[4]) * 20)].join('|');
+    const key = [selected, s.phase, s.behavior, showFn, abc.length, s.hypothesis, Math.round(s.fr[1] * 20), Math.round(s.fr[2] * 20), Math.round((s.fr[3] + s.fr[4]) * 20), M.LEARN_KEYS.map(k => Math.round(M.level(s, k) * 25)).join('.')].join('|');
     if (!force && key === cardKey) return;
     // Do not rebuild while the trainee is using the hypothesis menu.
     if (!force && document.activeElement && document.activeElement.id === 'hyp') return;
@@ -544,6 +568,11 @@
       (showFn ? '<div><b>Function of behavior</b> ' + esc(fnLabel) + '</div>' : '') + '</div>' +
       '<div class="hyp"><label for="hyp">Your hypothesis: the behavior gets</label><select id="hyp">' +
       '<option value="">not sure yet</option>' + Object.keys(M.FUNCTIONS).map(k => '<option value="' + k + '"' + (s.hypothesis === k ? ' selected' : '') + '>' + M.FUNCTIONS[k].toLowerCase() + '</option>').join('') + '</select></div>' +
+      '<h3>What ' + esc(s.name) + ' is learning</h3><div class="learn">' + [true, false].map(side => '<div>' + M.LEARN_KEYS.filter(k => M.LEARN[k].good === side).map(k => {
+        const v = M.level(s, k), d = v - s.start[k], g = M.LEARN[k].good;
+        return '<div class="lrow ' + (g ? 'pos' : 'neg') + (s.has[k] ? ' has' : '') + '" title="' + (s.has[k] ? 'Established' : 'Not established yet') + (s.why[k] ? '. ' + esc(s.why[k]) : '') + '"><span>' + M.LEARN[k].label +
+          '</span><i><b style="width:' + Math.round(v * 100) + '%"></b></i><em>' + (d > 0.03 ? '▲' : d < -0.03 ? '▼' : '') + '</em></div>';
+      }).join('') + '</div>').join('') + '</div><p class="note" style="margin:6px 0 0">Bold means established. Arrows show change since the start of the day. Hover a row for the reason.</p>' +
       '<h3>Antecedent, behavior, consequence</h3>' +
       (abc.length ? '<ul class="abc">' + abc.map(a => '<li><time>' + fmt(a.t) + '</time><b>A</b> ' + esc(a.a) + ' · <b>B</b> ' + esc(a.b) + ' · <b>C</b> ' + esc(a.c) + '</li>').join('') + '</ul>'
         : '<p class="note" style="margin:0">Each time you respond to ' + esc(s.name) + ', the note lands here. Look for the pattern in what comes before and what your response changes.</p>');
@@ -571,7 +600,7 @@
     const coachOn = $('coachOn').checked;
     const items = sim.log.slice(-45).reverse();
     $('feed').innerHTML = items.length ? items.map(e =>
-      '<li class="' + (e.kind === 'event' ? 'event' : coachOn || e.kind === 'obs' ? e.tone : '') + '"><time>' + fmt(e.t) + '</time>' + esc(e.text) +
+      '<li class="' + (e.kind === 'event' ? 'event' : coachOn || e.kind === 'obs' || e.kind === 'learn' ? e.tone : '') + '"><time>' + fmt(e.t) + '</time>' + esc(e.text) +
       (coachOn && e.coach ? '<span class="coach"><b>Coach:</b> ' + esc(e.coach) + '</span>' : '') + '</li>').join('')
       : '<li>New here? Open <b>Instructions</b> in the top bar. Press <b>Start session</b>. Click a student to read their notes, then choose a move. Click the floor to walk the teacher there. Drag a student onto the calm space to send them there. Students near you stay on task more. Space pauses, Q asks the class a question, 1 to 8 select students.</li>';
   }
@@ -614,29 +643,39 @@
     if (r.missed) points.push(r.missed + ' appropriate request' + (r.missed > 1 ? 's' : '') + ' went unanswered. Honoring requests is what makes them replace acting out (Carr & Durand, 1985).');
     if (r.honored) points.push('You honored ' + r.honored + ' appropriate request' + (r.honored > 1 ? 's' : '') + '. Those students are now more likely to ask next time.');
     if (r.removals) points.push('You sent students out ' + r.removals + ' time' + (r.removals > 1 ? 's' : '') + '. Check the function column: for escape-maintained behavior, removal is the reward.');
+    const gp = [], gn = [];
+    r.students.forEach(st => st.gained.forEach(k => (M.LEARN[k].good ? gp : gn).push(st.name)));
+    if (gp.length) points.push(gp.length + ' new positive behavior' + (gp.length > 1 ? 's were' : ' was') + ' learned today (' + [...new Set(gp)].join(', ') + ').');
+    if (gn.length) points.push(gn.length + ' new unhelpful behavior' + (gn.length > 1 ? 's were' : ' was') + ' picked up today (' + [...new Set(gn)].join(', ') + '). Open each student\'s card and hover the row to see why.');
     if (!points.length) points.push('Clean session. Try it again with coach notes off, or with a different seed for new events.');
     $('debriefBody').innerHTML =
-      '<p>' + r.minutes.toFixed(1) + ' minutes taught. Class on-task averaged <b>' + pct(r.onTask) + '</b>, with <b>' + r.incidents + '</b> peak incident' + (r.incidents === 1 ? '' : 's') +
+      '<p>Day ' + sim.day + '. ' + r.minutes.toFixed(1) + ' minutes taught. Class on-task averaged <b>' + pct(r.onTask) + '</b>, with <b>' + r.incidents + '</b> peak incident' + (r.incidents === 1 ? '' : 's') +
       ' and <b>' + r.lostMinutes.toFixed(1) + '</b> student-minutes away from instruction. Praise to reprimand: <b>' + ratio + '</b> (' + r.praise + ' : ' + r.reprimand + ').</p>' +
       '<h3>What to take from it</h3><ul>' + points.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>' +
-      '<h3>Student by student</h3><div class="tablewrap"><table><thead><tr><th>Student</th><th>Function</th><th>Your hypothesis</th><th>On-task</th><th>Peaks</th><th>Problem behavior</th><th>Asking appropriately</th></tr></thead><tbody>' +
+      '<h3>Student by student</h3><div class="tablewrap"><table><thead><tr><th>Student</th><th>Function</th><th>Your hypothesis</th><th>On-task</th><th>Peaks</th><th>Learned today</th><th>Faded today</th></tr></thead><tbody>' +
       r.students.map(s => '<tr><td>' + esc(s.name) + '</td><td>' + esc(fnName(s)) + '</td><td class="' + (s.hypothesis ? (s.hypothesis === s.fn ? 'yes' : 'no') : '') + '">' +
         (s.hypothesis ? esc(M.FUNCTIONS[s.hypothesis]) + (s.hypothesis === s.fn ? ' ✓' : ' ✗') : 'none recorded') + '</td><td>' + pct(s.onTask) + '</td><td>' + s.incidents + '</td><td>' +
-        trend(s.dH, 'stronger', 'weaker') + '</td><td>' + trend(s.dAlt, 'more likely', 'less likely') + '</td></tr>').join('') + '</tbody></table></div>' +
-      '<p class="note">Hypotheses: ' + right + ' of ' + guessed + ' recorded were correct. "Problem behavior" and "asking appropriately" show how your consequences shifted each student\'s learning over the session, which is what tomorrow\'s class inherits.</p>';
+        (s.gained.length ? s.gained.map(k => '<span class="' + (M.LEARN[k].good ? 'yes' : 'no') + '">' + M.LEARN[k].label + '</span>').join('<br>') : '–') + '</td><td>' +
+        (s.faded.length ? s.faded.map(k => '<span class="' + (M.LEARN[k].good ? 'no' : 'yes') + '">' + M.LEARN[k].label + '</span>').join('<br>') : '–') + '</td></tr>').join('') + '</tbody></table></div>' +
+      '<p class="note">Hypotheses: ' + right + ' of ' + guessed + ' recorded were correct. Green is a change for the better, orange a change for the worse. Students keep what they learned if you continue to the next day.</p>' +
+      '<p><button class="btn primary" type="button" data-next>Teach the next day</button> <button class="btn" type="button" data-new>Start a new class</button></p>';
     $('debrief').classList.add('open');
   }
 
   // ---------- interaction ----------
-  function newSim() {
-    sim = new M.Sim({ seed: (Date.now() % 100000) + 1 });
+  function newSim(carry, day) {
+    sim = new M.Sim({ seed: (Date.now() % 100000) + 1, carry: carry || null, day: day || 1 });
+    document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open')); pops.length = 0;
+    $('dayNo').textContent = 'Day ' + sim.day;
     for (let i = 0; i < 12; i++) sim.step();          // settle the grids so the room opens mid-lesson
-    sim.t = 0; sim.history.length = 0; sim.log.length = 0; sim.stats.ledTicks = 0;
+    sim.t = 0; sim.history.length = 0; sim.log.length = 0; sim.stats.ledTicks = 0; sim.learnEvents.length = 0;
+    if (sim.day > 1) sim.note('event', null, 'Day ' + sim.day + ' begins. Students bring what they learned yesterday.', 'ok');
     sim.students.forEach(s => { s.onSum = 0; s.ticks = 0; });
     running = false; debriefShown = false; feedLen = -1; cardKey = ''; swapMode = false; acc = 0;
     $('swapBtn').setAttribute('aria-pressed', 'false');
     updatePlay(); renderAll(true);
   }
+  function nextDay() { newSim(sim.exportLearning(), sim.day + 1); }
   function updatePlay() {
     $('play').textContent = sim.done ? 'Session over' : running ? 'Pause' : sim.t === 0 ? 'Start session' : 'Resume';
     $('play').disabled = sim.done;
@@ -707,13 +746,16 @@
   });
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-act]'), c = e.target.closest('[data-class]'), sp = e.target.closest('[data-speed]');
-    if (a) doAct(a.dataset.act);
+    if (e.target.closest('[data-next]')) nextDay();
+    else if (e.target.closest('[data-new]')) newSim();
+    else if (a) doAct(a.dataset.act);
     else if (c) doClass(c.dataset.class);
     else if (sp) { speed = +sp.dataset.speed; document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', b === sp)); }
     else if (e.target.closest('[data-close]') || e.target.classList.contains('overlay')) document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open'));
   });
   $('play').addEventListener('click', toggleRun);
-  $('newBtn').addEventListener('click', newSim);
+  $('newBtn').addEventListener('click', () => newSim());
+  $('nextBtn').addEventListener('click', nextDay);
   $('endBtn').addEventListener('click', showDebrief);
   const openGrids = () => { running = false; updatePlay(); $('grids').classList.add('open'); };
   $('gridsBtn').addEventListener('click', openGrids);
@@ -742,6 +784,11 @@
       acc += Math.min(0.25, (now - last) / 1000) * TICKS_PER_SEC * speed;
       let n = 0;
       while (acc >= 1 && n < 40 && !sim.done) { sim.step(); acc -= 1; n++; }
+      while (sim.learnEvents.length) {
+        const ev = sim.learnEvents.shift(), p = seatPx(ev.sid);
+        pops.push({ x: p.x, y: p.y - 96 - 18 * pops.filter(q => q.dur && Math.abs(q.y - (p.y - 96)) < 60).length, t0: now, dur: 3200, star: ev.gained && ev.good, color: ev.gained === ev.good ? '--good' : '--warn',
+          text: (ev.gained ? (ev.good ? 'Learned: ' : 'Picked up: ') : (ev.good ? 'Stopped: ' : 'Let go: ')) + M.LEARN[ev.key].label.toLowerCase() });
+      }
       if (n) { renderCard(); renderFeed(); renderMeters(); drawChart(); }
       if (sim.done && !debriefShown) { updatePlay(); showDebrief(); }
     }
