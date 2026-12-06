@@ -257,7 +257,7 @@
     const req = s.requesting > 0;
     let tone = 'ok', coach = '', taught = 'none';
     const p = this.seatPos(id);
-    if (kind !== 'ignore') { T.tx = p.x; T.ty = p.y + 0.62; T.withId = id; }
+    if (kind !== 'ignore') { T.tx = p.x + 0.45; T.ty = p.y + 0.1; T.withId = id; }
     T.busyUntil = this.t + A.dur; T.doing = A.label + ', ' + s.name;
     const behaviorNow = s.behavior;
 
