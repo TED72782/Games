@@ -68,11 +68,9 @@ main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr
 
 .stage { padding: 0; overflow: hidden; }
 #room { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; }
-.schedule { display: flex; height: 26px; border-top: 1px solid var(--line); position: relative; font-size: 11px; }
-.schedule div { display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--line); color: var(--muted); overflow: hidden; white-space: nowrap; }
-.schedule div.off { background: color-mix(in srgb, var(--line) 45%, transparent); }
-.schedule div.now { color: var(--ink); font-weight: 700; background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.schedule i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+.schedule { border-top: 1px solid var(--line); padding: 8px 12px 10px; display: grid; gap: 5px; font-size: 13px; }
+.sched-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; } .sched-top b { font-size: 14px; } .sched-top span, .sched-next { color: var(--muted); }
+.sched-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .sched-bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 4px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
 

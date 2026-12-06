@@ -710,8 +710,7 @@
     $('gridsBtn').hidden = !showGrids;
     $('legend').innerHTML = M.STATE_NAMES.map((n, i) => '<span style="--c:var(' + STATE_VARS[i] + ')">' + n + '</span>').join('') + '<span style="--c:transparent">T teacher · P paraeducator · ' + (showGrids ? 'desk rim colour shows phase</span><button type="button" data-grids>What do the grids show?</button>' : 'each student acts out their current state</span>');
     const total = M.SESSION_LEN;
-    $('schedule').innerHTML = M.SCHEDULE.map(seg => '<div data-from="' + seg[1] + '" data-to="' + seg[2] + '" style="width:' + (100 * (seg[2] - seg[1]) / total) + '%" title="' + M.clock(seg[1]) + ' ' + esc(seg[3]) + '"' + (M.ACTIVITIES[seg[0]].inst && seg[0] !== 'trans' ? '' : ' class="off"') + '>' +
-      (seg[2] - seg[1] < 1080 ? '' : esc(seg[3].split(':')[0].replace(' lesson', '').replace(/ (with|and) .*/, ''))) + '</div>').join('') + '<i id="playhead"></i>';
+$('schedule').innerHTML = '<div class="sched-top"><b id="schedNow"></b><span id="schedTime"></span></div><div class="sched-bar" role="progressbar" aria-label="Progress through the current activity" aria-valuemin="0" aria-valuemax="100"><i id="playhead"></i></div><div class="sched-next" id="schedNext"></div>';
   }
 
   function status(msg, hold) { $('status').textContent = msg; statusUntil = performance.now() + (hold || 3500); }
@@ -739,8 +738,11 @@
     $('mLearn').textContent = pct(sum.learned);
     $('clock').textContent = fmt(sim.t);
     $('actName').textContent = sim.t < sim.flags.moveUntil ? sim.activity().name : sim.label;
-    $('playhead').style.left = (100 * sim.t / M.SESSION_LEN) + '%';
-    document.querySelectorAll('#schedule div').forEach(d => d.classList.toggle('now', sim.t >= +d.dataset.from && sim.t < +d.dataset.to));
+    { const seg = M.SCHEDULE[sim.segI], nx = M.SCHEDULE[sim.segI + 1], done = Math.min(100, 100 * (sim.t - seg[1]) / (seg[2] - seg[1]));
+      $('schedNow').textContent = seg[3];
+      $('schedTime').textContent = M.clock(seg[1]) + ' to ' + M.clock(seg[2]) + ' · ' + Math.max(0, Math.ceil((seg[2] - sim.t) / 60)) + ' min left';
+      $('playhead').style.width = done + '%'; $('playhead').parentNode.setAttribute('aria-valuenow', Math.round(done));
+      $('schedNext').textContent = nx ? 'Next: ' + nx[3] + ' at ' + M.clock(nx[1]) : 'End of the school day at ' + M.clock(seg[2]); }
     const T = sim.teacher, busy = sim.t < T.busyUntil;
     $('busyBar').style.width = busy ? Math.min(100, 100 * (T.busyUntil - sim.t) / 20) + '%' : '0';
     if (performance.now() > statusUntil) $('status').textContent = busy ? 'Busy: ' + T.doing : swapMode ? 'Click the student to swap seats with ' + sim.students[selected].name + '.' : '';
