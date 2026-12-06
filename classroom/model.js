@@ -428,6 +428,17 @@
     this.teacher.tx = clamp(x, -0.6, 3.6); this.teacher.ty = clamp(y, -1.1, 1.9); this.teacher.withId = null;
     return true;
   };
+  Sim.prototype.returnFromCalm = function (id) {
+    const s = this.students[id];
+    if (!s || !s.inCalm) return false;
+    s.inCalm = false;
+    const settled = s.fr[AGI] + s.fr[ACT] < 0.08;
+    this.note('action', id, 'Brought ' + s.name + ' back from the calm space.', settled ? 'ok' : 'warn',
+      settled ? 'Reintegration: start with a simple, familiar task before the full demand returns (Colvin & Scott, 2015).'
+        : s.name + ' had not settled yet. Peers, noise and task demands all return at once.');
+    this.abc.push({ t: this.t, sid: id, a: 'In the calm space', b: s.behavior, c: 'Brought back to desk', taught: 'none' });
+    return true;
+  };
   Sim.prototype.assignPara = function (id) {
     this.para.id = this.para.id === id ? null : id; this.para.since = this.t; this.para.warned = false;
     const who = this.para.id == null ? null : this.students[this.para.id].name;

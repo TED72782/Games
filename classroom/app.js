@@ -153,6 +153,7 @@
 
     for (const s of sim.students) drawStudent(s, now);
     drawPops(now);
+    drawDrag(now);
 
     const P = sim.para;
     let px = 44, py = 300;
@@ -465,6 +466,26 @@
     c.fillText(away ? 'at the office' : s.inCalm ? 'in calm space' : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? ', off-task' : ''), seat.x, seat.y + TILE / 2 + 47);
   }
 
+  // Drag a student to the calm space, or back out of it.
+  let drag = null, suppressClick = false;
+  const inCalmZone = (x, y) => x > 750 && y > 108 && y < 572;
+  function drawDrag(now) {
+    if (!drag || !drag.active) return;
+    const c = ctx, s = sim.students[drag.id], toCalm = !s.inCalm, over = inCalmZone(drag.x, drag.y);
+    c.save();
+    if (toCalm) {
+      c.globalAlpha = over ? 0.4 : 0.2; c.fillStyle = colors['--s-rec']; rr(c, 762, 120, 104, 440, 16); c.fill();
+      c.globalAlpha = 1; c.lineWidth = over ? 5 : 3; c.strokeStyle = colors['--s-rec']; rr(c, 762, 120, 104, 440, 16); c.stroke();
+      c.fillStyle = colors['--ink']; c.font = '700 13px "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(over ? 'let go' : 'drop here', 814, 156);
+    } else {
+      const p = seatPx(s.id);
+      c.lineWidth = 4; c.strokeStyle = colors['--accent']; c.setLineDash([9, 6]); rr(c, p.x - 64, p.y - 80, 128, 146, 16); c.stroke(); c.setLineDash([]);
+    }
+    c.globalAlpha = 0.85; drawToon(s, drag.x, drag.y - 12, now, false);
+    c.restore();
+  }
+
   function drawPops(now) {
     const c = ctx;
     for (let i = pops.length - 1; i >= 0; i--) {
@@ -552,7 +573,7 @@
     $('feed').innerHTML = items.length ? items.map(e =>
       '<li class="' + (e.kind === 'event' ? 'event' : coachOn || e.kind === 'obs' ? e.tone : '') + '"><time>' + fmt(e.t) + '</time>' + esc(e.text) +
       (coachOn && e.coach ? '<span class="coach"><b>Coach:</b> ' + esc(e.coach) + '</span>' : '') + '</li>').join('')
-      : '<li>Press <b>Start session</b>. Click a student to read their notes, then choose a move. Click the floor to walk the teacher there. Students near you stay on task more. Space pauses, Q asks the class a question, 1 to 8 select students.</li>';
+      : '<li>Press <b>Start session</b>. Click a student to read their notes, then choose a move. Click the floor to walk the teacher there. Drag a student onto the calm space to send them there. Students near you stay on task more. Space pauses, Q asks the class a question, 1 to 8 select students.</li>';
   }
 
   function renderMeters() {
@@ -640,16 +661,45 @@
   }
   function renderAll(force) { renderCard(force); renderFeed(); renderMeters(); drawRoom(performance.now()); drawChart(); }
 
-  room.addEventListener('click', e => {
-    const b = room.getBoundingClientRect(), x = (e.clientX - b.left) * W / b.width, y = (e.clientY - b.top) * H / b.height;
+  function canvasXY(e) { const b = room.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; }
+  function studentAt(x, y) {
     for (const s of sim.students) {
       const p = seatPx(s.id), r = tileRect(s.id);
-      const atSeat = Math.abs(x - p.x) < TILE / 2 + 8 && y > p.y - TILE / 2 - 50 && y < p.y + TILE / 2 + 54;
-      const atTile = x > r.x && x < r.x + r.size && y > r.y - 40 && y < r.y + r.size;
-      if (atSeat || atTile) {
-        if (swapMode && s.id !== selected) { sim.swapSeats(selected, s.id); swapMode = false; $('swapBtn').setAttribute('aria-pressed', 'false'); renderAll(true); return; }
-        select(s.id); renderAll(); return;
-      }
+      const atSeat = !s.inCalm && Math.abs(x - p.x) < TILE / 2 + 8 && y > p.y - TILE / 2 - 50 && y < p.y + TILE / 2 + 54;
+      const atTile = x > r.x - 10 && x < r.x + r.size + 10 && y > r.y - 40 && y < r.y + r.size + 30;
+      if (atSeat || atTile) return s;
+    }
+    for (const s of sim.students) { const p = seatPx(s.id); if (Math.abs(x - p.x) < TILE / 2 + 8 && Math.abs(y - p.y) < TILE / 2 + 54) return s; }
+    return null;
+  }
+  room.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    const [x, y] = canvasXY(e), s = studentAt(x, y);
+    if (s && sim.t >= s.until.away && !sim.done) drag = { id: s.id, sx: x, sy: y, x: x, y: y, active: false };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    [drag.x, drag.y] = canvasXY(e);
+    if (!drag.active && Math.hypot(drag.x - drag.sx, drag.y - drag.sy) > 12) { drag.active = true; select(drag.id); room.style.cursor = 'grabbing'; }
+  });
+  const endDrag = e => {
+    if (!drag) return;
+    const d = drag; drag = null; room.style.cursor = '';
+    if (!d.active || e.type === 'pointercancel') return;
+    suppressClick = true; setTimeout(() => { suppressClick = false; }, 0);
+    const s = sim.students[d.id], over = inCalmZone(d.x, d.y);
+    if (over && !s.inCalm) doAct('calmSpace');
+    else if (!over && s.inCalm) { sim.returnFromCalm(d.id); renderAll(true); }
+    else if (!over) status('Drop ' + s.name + ' on the calm space to send them there.');
+  };
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  room.addEventListener('click', e => {
+    if (suppressClick) return;
+    const [x, y] = canvasXY(e), s = studentAt(x, y);
+    if (s) {
+      if (swapMode && s.id !== selected) { sim.swapSeats(selected, s.id); swapMode = false; $('swapBtn').setAttribute('aria-pressed', 'false'); renderAll(true); return; }
+      select(s.id); renderAll(); return;
     }
     if (!sim.moveTeacher((x - SX) / DX, (y - SY) / DY)) status('You are still busy (' + sim.teacher.doing + ').');
     if (!running) { sim.teacher.x = sim.teacher.tx; sim.teacher.y = sim.teacher.ty; }
