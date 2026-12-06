@@ -80,3 +80,12 @@ Cross the START gantry to begin the clock; best time is saved locally.
   scream, EV whine), wind and tire-squeal layers. No audio files.
 
 No build step, no dependencies to install — it's all vanilla ES modules.
+
+
+---
+
+## Also in this repo: Automata Classroom
+
+A simulation of a special education classroom for teachers in training, where each
+student is a cellular automaton. See [`classroom/`](classroom/README.md); open
+`classroom/index.html` to run it.

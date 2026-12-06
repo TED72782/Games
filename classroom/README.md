@@ -1,0 +1,158 @@
+# Automata Classroom
+
+A practice environment for special education teachers in training. Eight fictional
+students share a self-contained classroom with one teacher (you) and one paraeducator
+for a 20-minute block. Each student is a cellular automaton. You teach, watch, form
+hypotheses about why behavior is happening, and choose interventions; the room responds
+the way the research says rooms respond.
+
+## Run it
+
+Open `classroom/index.html` in a browser. No build step and no server needed.
+
+```bash
+node classroom/sim-check.js   # headless check of the model with three scripted teachers
+```
+
+## How to use it
+
+- **Start session**, then click a student to read their notes and choose a move.
+- Click the floor to walk the teacher there. Proximity raises engagement nearby.
+- Each response is logged as antecedent, behavior, consequence. Record your hypothesis
+  about the function of each student's behavior; the debrief shows whether you were right.
+- **Coach notes** explain each move against the literature. Turn them off to test yourself.
+- **Show functions** reveals each student's function for guided practice.
+- Space pauses, Q asks the class a question, 1 to 8 select students.
+
+## The model
+
+Each student is a 14 × 14 probabilistic cellular automaton updated once per simulated
+second. Cells take one of six states:
+
+| State | Meaning |
+| --- | --- |
+| Regulated | available, passively attending |
+| Engaged | actively on task |
+| Off-task | disengaged without distress |
+| Agitated | early escalation |
+| Acting out | peak behavior |
+| Recovering | refractory, cannot re-escalate yet |
+
+A cell's next state depends on its eight neighbours and on the student's situation.
+Engagement and off-task behavior spread locally, so they form patches. Agitation is an
+excitable medium: under a stress threshold, sparks die out; over it they spread, ignite
+into acting out when dense, and burn into the refractory recovery state. Edge cells read
+the neighbouring desk's edge cells, which carries peer influence. Students in the calm
+space are decoupled.
+
+Slow variables set the rule probabilities:
+
+- **Motivation** for the reinforcer that maintains the student's behavior (attention,
+  escape, an item, sensory). It builds with deprivation or demand and drops when delivered.
+- **Habit** (strength of problem behavior) and **replacement** (strength of asking
+  appropriately). Your consequences move these. Delivering the functional reinforcer after
+  problem behavior calms the moment and raises habit; delivering it after an appropriate
+  request raises replacement.
+- **Instructional pull** from activity structure, opportunities to respond, teacher
+  proximity, task fit, choice, group contingency and rapport.
+- Per-student traits: attention regulation, reactivity, sensory sensitivity, peer
+  susceptibility, task fit, recovery speed, need for predictability.
+
+Phase labels (calm, trigger, agitation, acceleration, peak, de-escalation, recovery) are
+read off the cell mix. They are not scripted.
+
+### Calibration check
+
+`sim-check.js` runs three scripted teachers over six seeds. Typical output:
+
+| Teacher | Class on-task | Peak incidents | Problem-behavior habit | Replacement skill |
+| --- | --- | --- | --- | --- |
+| Passive (does nothing) | about 48% | about 4 | unchanged | slightly down |
+| Reactive (reprimands, removal, gives in) | about 54% | about 1.5 | up | down |
+| Skilled (antecedent strategies, praise, function-matched responses) | about 78% | 0 | down | up |
+
+The reactive teacher gets a quieter room today and a harder one tomorrow, which is the
+trap the simulation is built to make visible.
+
+## Literature review
+
+**Who is in the room.** In 2022–23, 7.5 million students (15% of public school enrolment)
+were served under IDEA: specific learning disability 32%, speech or language impairment
+19%, other health impairment 15%, autism 13%, developmental delay 7%, intellectual
+disability 6%, emotional disturbance 4% (NCES, 2024). Separate classes draw more heavily
+from autism, intellectual disability and emotional disturbance than those totals suggest,
+so the roster does too: two students with autism, two with emotional disturbance, two
+with other health impairment (ADHD), one with a specific learning disability and one with
+an intellectual disability. One student shows internalizing behavior, because quiet
+distress is the kind new teachers miss.
+
+**Classroom management has an evidence base.** Simonsen et al. (2008) identified 20
+practices with sufficient evidence, grouped under five features: maximize structure;
+post, teach, review and reinforce expectations; actively engage students; acknowledge
+appropriate behavior with a continuum of strategies; respond to inappropriate behavior
+with a continuum of strategies. Every move in the simulation maps onto one of these.
+
+- *Opportunities to respond.* Recommended rates in teacher-led instruction are about 3 to
+  5 per minute (Stichter et al., 2009; MacSuga-Gage & Simonsen, 2015), and observed rates
+  for students with EBD are far lower. Raising OTR raised time on task and lowered
+  disruption (Sutherland, Alder & Gunter, 2003). In the model each question adds a
+  decaying pulse of instructional pull.
+- *Praise.* Behavior-specific praise raises on-task behavior of students with EBD
+  (Sutherland, Wehby & Copeland, 2000). Across 151 classrooms, on-task time rose linearly
+  with the praise-to-reprimand ratio, with no threshold at 3:1 or 4:1 (Caldarella et al.,
+  2020). The model therefore tracks the ratio without a pass mark.
+- *Precorrection and active supervision* improve transitions (Colvin, Sugai, Good & Lee,
+  1997). Unannounced transitions are the main scheduled trigger in the model.
+- *Group contingencies.* The Good Behavior Game reduces disruption, with larger effects
+  for students with or at risk of EBD (Bowman-Perrott et al., 2016). Token economies show
+  large effects in both general and special education settings (Soares et al., 2016).
+- *Choice.* Offering choices reduces problem behavior (Shogren et al., 2004).
+
+**Behavior has a function.** Functional analysis identifies the reinforcer maintaining
+problem behavior: social attention, escape from demands, access to tangibles, or
+automatic (sensory) consequences (Iwata et al., 1994; Hanley, Iwata & McCord, 2003).
+Function-based treatment teaches a replacement response that earns the same reinforcer
+(functional communication training; Carr & Durand, 1985). Motivating operations change
+how much that reinforcer is worth at a given moment (Laraway et al., 2003). Extinction
+produces a temporary burst in roughly a third to two thirds of cases when used alone and
+far less often when combined with reinforcement of an alternative (Lerman, Iwata &
+Wallace, 1999). These findings are the core of the consequence rules.
+
+**Escalation follows a cycle.** Colvin & Scott (2015) describe seven phases: calm,
+trigger, agitation, acceleration, peak, de-escalation, recovery, each with a matching
+strategy: engaging instruction; precorrection; calming and empathy; defusing without
+confrontation; safety; reintegration; debriefing and resumption. The coach evaluates
+every move against the student's current phase.
+
+**Students differ in baseline attention.** A meta-analysis of classroom observation
+studies puts students with ADHD on task about 75% of the time against 88% for peers, with
+more moment-to-moment variability (Kofler, Rapport & Alderson, 2008).
+
+**Peers and adults.** Peer influence on disruptive behavior is weaker when instruction is
+supportive and interesting (Müller et al., 2018). Constant paraeducator proximity can
+create dependence and reduce peer and teacher interaction (Giangreco et al., 1997), so
+the paraeducator helps the student they sit with and the coach prompts you to fade it.
+
+**Simulation in teacher preparation.** TeachLivE and Mursion put trainees in front of
+avatar students driven by a human interactor (Dieker, Hughes & Hynes, 2023). In a
+randomized trial with 105 teacher candidates, coaching between simulator sessions
+produced faster skill growth and moved candidates away from punitive, removal-oriented
+beliefs; self-reflection alone did not (Cohen et al., 2020). Hence the built-in coach.
+Agent-based classroom models exist (Alharbi et al., 2021) and model disruptive
+neighbours and teacher control, but I found no published model that represents each
+student as a cellular automaton, so that part of the design is new and unvalidated.
+
+## Limits
+
+- Probabilities are hand-calibrated to give plausible patterns. They are not fitted to
+  observational data, and the model has not been validated against real classrooms.
+- Students are composites. A disability category does not determine behavior or its
+  function, and real functional behavior assessment takes repeated direct observation and
+  a team that includes the family.
+- A natural next step is a study with teacher educators: do trainees' choices in the
+  simulation track expert ratings, and does practice here transfer?
+
+## References
+
+Full reference list: open **Research basis** in the app, or see the bottom of
+`index.html`.

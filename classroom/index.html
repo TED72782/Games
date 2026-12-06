@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automata Classroom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: classroom floor plan on the left as the stage, a teacher's clipboard of
+   student notes, moves and coaching on the right. Colour is reserved for student state. */
+:root {
+  --bg: #edf0f3; --surface: #ffffff; --ink: #17212b; --muted: #5b6876; --line: #d3dae1;
+  --accent: #2b50c8; --accent-ink: #ffffff; --floor: #e2e6ea; --desk: #f8f9fa;
+  --s-reg: #b7c4d1; --s-eng: #1c9a80; --s-off: #e3ad2f; --s-agi: #e56f24; --s-act: #bf1f47; --s-rec: #7d70b3;
+  --good: #17765b; --warn: #b4491a;
+  --display: "Bricolage Grotesque", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #12171d; --surface: #1b222a; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2f3a46;
+    --accent: #8aa4ff; --accent-ink: #0d1320; --floor: #171d24; --desk: #232c36;
+    --s-reg: #4a5865; --s-eng: #2fc4a2; --s-off: #f0bd45; --s-agi: #f5843b; --s-act: #ef476f; --s-rec: #9d90d6;
+    --good: #4fd0aa; --warn: #ff9a66;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12171d; --surface: #1b222a; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2f3a46;
+  --accent: #8aa4ff; --accent-ink: #0d1320; --floor: #171d24; --desk: #232c36;
+  --s-reg: #4a5865; --s-eng: #2fc4a2; --s-off: #f0bd45; --s-agi: #f5843b; --s-act: #ef476f; --s-rec: #9d90d6;
+  --good: #4fd0aa; --warn: #ff9a66;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); }
+button, select, input { font: inherit; color: inherit; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 12px; }
+
+header.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+header.bar h1 { font-size: 24px; letter-spacing: -0.01em; }
+.clock { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 18px; }
+.clock small { color: var(--muted); font-weight: 400; font-size: 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; cursor: pointer; min-height: 34px; }
+.btn:hover { border-color: var(--accent); }
+.btn:focus-visible, select:focus-visible, canvas:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: transparent; padding: 6px 10px; cursor: pointer; min-height: 34px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); cursor: pointer; }
+
+main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: minmax(0, 1fr); } }
+.col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.panel h2 { font-size: 15px; margin-bottom: 8px; }
+.panel h3 { font: 700 12px/1.2 var(--body); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 10px 0 6px; }
+
+.stage { padding: 0; overflow: hidden; }
+#room { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; }
+.schedule { display: flex; height: 26px; border-top: 1px solid var(--line); position: relative; font-size: 12px; }
+.schedule div { display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--line); color: var(--muted); overflow: hidden; white-space: nowrap; }
+.schedule div.now { color: var(--ink); font-weight: 700; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.schedule i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+.meters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 620px) { .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.meter b { display: block; font: 700 22px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.meter span { font-size: 12px; color: var(--muted); }
+#chart { display: block; width: 100%; height: auto; margin-top: 10px; }
+
+.who { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.who h2 { font-size: 20px; margin: 0; }
+.pill { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 700; border: 1.5px solid var(--c, var(--line)); color: var(--ink); }
+.muted { color: var(--muted); }
+.behavior { margin: 6px 0 8px; font-weight: 700; }
+.mix { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--line); }
+.mix i { display: block; height: 100%; }
+.facts { margin: 8px 0 0; display: grid; gap: 4px; font-size: 14px; }
+.facts b { color: var(--muted); font-weight: 700; }
+.hyp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; min-height: 34px; }
+.abc { margin: 0; padding: 0; list-style: none; font-size: 13px; display: grid; gap: 5px; }
+.abc li { border-left: 3px solid var(--line); padding-left: 8px; }
+.abc time, .feed time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+
+.moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 6px; }
+.moves .btn { text-align: left; padding: 6px 10px; }
+.busy { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; margin-top: 10px; }
+.busy i { display: block; height: 100%; width: 0; background: var(--accent); }
+#status { min-height: 1.45em; font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.feed { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; max-height: 340px; overflow-y: auto; font-size: 14px; }
+.feed li { border-left: 3px solid var(--line); padding-left: 9px; }
+.feed li.good { border-color: var(--good); } .feed li.warn { border-color: var(--warn); }
+.feed li.event { color: var(--muted); }
+.feed .coach { display: block; color: var(--muted); font-size: 13px; margin-top: 1px; }
+.feed li.good .coach b { color: var(--good); } .feed li.warn .coach b { color: var(--warn); }
+
+.overlay { position: fixed; inset: 0; background: rgba(10, 14, 20, 0.55); display: none; align-items: flex-start; justify-content: center; padding: 4vh 16px; overflow-y: auto; z-index: 10; }
+.overlay.open { display: flex; }
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; max-width: 820px; width: 100%; }
+.sheet h2 { font-size: 22px; margin-bottom: 6px; }
+.sheet h3 { font-size: 15px; margin: 16px 0 6px; }
+.sheet p, .sheet li { max-width: 68ch; }
+.sheet ul { padding-left: 20px; margin: 6px 0; }
+.sheet .refs li { font-size: 13px; margin-bottom: 4px; }
+.sheet .close { float: right; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+.yes { color: var(--good); font-weight: 700; } .no { color: var(--warn); font-weight: 700; }
+.note { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <h1>Automata Classroom</h1>
+    <div class="clock" aria-live="off"><span id="clock">00:00</span> <small>/ 20:00 · <span id="actName">Whole-group lesson</span></small></div>
+    <div class="controls">
+      <button class="btn primary" id="play" type="button">Start session</button>
+      <div class="seg" role="group" aria-label="Speed">
+        <button type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button type="button" data-speed="2" aria-pressed="false">2×</button>
+        <button type="button" data-speed="4" aria-pressed="false">4×</button>
+      </div>
+      <label class="check"><input type="checkbox" id="coachOn" checked> Coach notes</label>
+      <label class="check"><input type="checkbox" id="showFn"> Show functions</label>
+      <button class="btn" id="endBtn" type="button">End and debrief</button>
+      <button class="btn" id="newBtn" type="button">New session</button>
+      <button class="btn" id="aboutBtn" type="button">Research basis</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <section class="panel stage" aria-label="Classroom">
+        <canvas id="room" width="880" height="600" tabindex="0" aria-label="Classroom floor plan. Click a student to select, click the floor to move the teacher."></canvas>
+        <div class="schedule" id="schedule"></div>
+        <div class="legend" id="legend"></div>
+      </section>
+      <section class="panel" aria-label="Class measures">
+        <div class="meters">
+          <div class="meter"><b id="mOn">0%</b><span>class on-task now</span></div>
+          <div class="meter"><b id="mAvg">0%</b><span>session average</span></div>
+          <div class="meter"><b id="mPR">0 : 0</b><span>praise : reprimand</span></div>
+          <div class="meter"><b id="mOtr">0.0</b><span>questions per minute (aim 3 to 5 when leading)</span></div>
+          <div class="meter"><b id="mNoise">low</b><span>room noise · <span id="mPeaks">0</span> peak incidents</span></div>
+        </div>
+        <canvas id="chart" width="860" height="110" aria-label="Class on-task percentage over the session"></canvas>
+      </section>
+      <section class="panel">
+        <h2>Observation log</h2>
+        <ul class="feed" id="feed"></ul>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel" id="card" aria-live="off"></section>
+      <section class="panel">
+        <h2>Your moves <span class="muted" id="target" style="font-weight:400"></span></h2>
+        <div id="moves"></div>
+        <h3>Whole class</h3>
+        <div class="moves" id="classMoves"></div>
+        <h3>Room</h3>
+        <div class="moves">
+          <button class="btn" id="paraBtn" type="button">Paraeducator sits here</button>
+          <button class="btn" id="swapBtn" type="button" aria-pressed="false">Swap seats…</button>
+        </div>
+        <div class="busy" aria-hidden="true"><i id="busyBar"></i></div>
+        <div id="status" role="status"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="overlay" id="debrief" role="dialog" aria-modal="true" aria-labelledby="debriefTitle">
+  <div class="sheet">
+    <button class="btn close" type="button" data-close>Close</button>
+    <h2 id="debriefTitle">Session debrief</h2>
+    <div id="debriefBody"></div>
+  </div>
+</div>
+
+<div class="overlay" id="about" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+  <div class="sheet">
+    <button class="btn close" type="button" data-close>Close</button>
+    <h2 id="aboutTitle">Research basis</h2>
+    <p>This is a practice space for special education teachers in training. Eight fictional students share a self-contained classroom with one teacher and one paraeducator for a 20-minute block. Nothing here is a validated predictive model of any child. It is a teaching model whose rules follow published findings, so that well-supported practice pays off and common mistakes cost what they cost in real rooms.</p>
+
+    <h3>How a student is a cellular automaton</h3>
+    <p>Each student is a 14 × 14 grid of cells. A cell is regulated, engaged, off-task, agitated, acting out, or recovering, and changes state each second according to its eight neighbours and the conditions around the student. Engagement and off-task behavior spread locally. Agitation behaves like an excitable medium (Greenberg &amp; Hastings, 1978): below a stress threshold small sparks die out; above it they spread, ignite into acting out, then burn into a refractory recovery state that cannot re-ignite for a while. That produces the calm, trigger, agitation, acceleration, peak, de-escalation and recovery phases of the acting-out cycle (Colvin &amp; Scott, 2015) without scripting them. Cells on the edge of a grid read cells from the neighbouring desk, which is how peer influence travels.</p>
+
+    <h3>What the rules encode</h3>
+    <ul>
+      <li><b>Behavior has a function.</b> Each student's problem behavior is maintained by attention, escape, access to an item, or sensory consequences (Iwata et al., 1994; Hanley et al., 2003). A consequence that delivers that reinforcer calms things now and strengthens the behavior for later. The same reinforcer delivered for an appropriate request strengthens the request instead (Carr &amp; Durand, 1985).</li>
+      <li><b>Motivation builds.</b> The pull toward the reinforcer rises with deprivation or demand and falls when it is delivered (Laraway et al., 2003).</li>
+      <li><b>Extinction has side effects.</b> Planned ignoring of attention-maintained behavior produces a temporary burst, smaller when the replacement behavior is being reinforced (Lerman et al., 1999).</li>
+      <li><b>Instruction is prevention.</b> Opportunities to respond, behavior-specific praise, active supervision, precorrection and group contingencies raise engagement (Simonsen et al., 2008; Stichter et al., 2009; MacSuga-Gage &amp; Simonsen, 2015; Colvin et al., 1997; Bowman-Perrott et al., 2016). On-task time rises steadily with the praise-to-reprimand ratio, with no magic threshold (Caldarella et al., 2020).</li>
+      <li><b>Phase decides the response.</b> Empathy and help work in agitation; demands and public correction during acceleration escalate; peak is about safety; debriefing waits for recovery (Colvin &amp; Scott, 2015).</li>
+      <li><b>Students differ.</b> Attention regulation, reactivity, sensory sensitivity, need for predictability and task fit vary by student. Baseline attention for students with ADHD follows classroom observation data: about 75% on-task against 88% for peers (Kofler et al., 2008).</li>
+      <li><b>Peers matter, and teaching moderates it.</b> Disruption spreads between neighbours, less so when instruction is engaging (Müller et al., 2018; Alharbi et al., 2021).</li>
+    </ul>
+
+    <h3>Why practise in a simulation</h3>
+    <p>Mixed-reality simulators such as TeachLivE and Mursion give trainees repeated, low-stakes practice (Dieker et al., 2023). In a randomized trial, trainees who were coached between simulated sessions improved faster and moved away from punitive, removal-oriented responses; practice alone did not do that (Cohen et al., 2020). The coach notes here follow that finding. Turn them off to test yourself, and read the debrief afterwards.</p>
+
+    <h3>Limits</h3>
+    <p>Rates and effect sizes in the model are calibrated by hand to be plausible, not fitted to data. The students are composites. Real functional behavior assessment takes direct observation over days and a team that includes the family. Use this to rehearse thinking, not to predict children.</p>
+
+    <h3>References</h3>
+    <ul class="refs">
+      <li>Alharbi, K., Cristea, A. I., Shi, L., Tymms, P., &amp; Brown, C. (2021). Agent-based classroom environment simulation: The effect of disruptive schoolchildren's behaviour versus teacher control over neighbours. <i>Artificial Intelligence in Education</i>.</li>
+      <li>Bowman-Perrott, L., Burke, M. D., Zaini, S., Zhang, N., &amp; Vannest, K. (2016). Promoting positive behavior using the Good Behavior Game: A meta-analysis of single-case research. <i>Journal of Positive Behavior Interventions, 18</i>(3).</li>
+      <li>Caldarella, P., Larsen, R. A. A., Williams, L., Downs, K. R., Wills, H. P., &amp; Wehby, J. H. (2020). Effects of teachers' praise-to-reprimand ratios on elementary students' on-task behaviour. <i>Educational Psychology</i>.</li>
+      <li>Carr, E. G., &amp; Durand, V. M. (1985). Reducing behavior problems through functional communication training. <i>Journal of Applied Behavior Analysis, 18</i>, 111–126.</li>
+      <li>Cohen, J., Wong, V., Krishnamachari, A., &amp; Berlin, R. (2020). Teacher coaching in a simulated environment. <i>Educational Evaluation and Policy Analysis, 42</i>(2), 208–231.</li>
+      <li>Colvin, G., &amp; Scott, T. M. (2015). <i>Managing the cycle of acting-out behavior in the classroom</i> (2nd ed.). Corwin.</li>
+      <li>Colvin, G., Sugai, G., Good, R. H., &amp; Lee, Y.-Y. (1997). Using active supervision and precorrection to improve transition behaviors in an elementary school. <i>School Psychology Quarterly, 12</i>, 344–363.</li>
+      <li>Dieker, L. A., Hughes, C., &amp; Hynes, M. (2023). The past, the present, and the future of the evolution of mixed reality in teacher education. <i>Education Sciences, 13</i>.</li>
+      <li>Giangreco, M. F., Edelman, S. W., Luiselli, T. E., &amp; MacFarland, S. Z. C. (1997). Helping or hovering? Effects of instructional assistant proximity on students with disabilities. <i>Exceptional Children, 64</i>, 7–18.</li>
+      <li>Greenberg, J. M., &amp; Hastings, S. P. (1978). Spatial patterns for discrete models of diffusion in excitable media. <i>SIAM Journal on Applied Mathematics, 34</i>, 515–523.</li>
+      <li>Hanley, G. P., Iwata, B. A., &amp; McCord, B. E. (2003). Functional analysis of problem behavior: A review. <i>Journal of Applied Behavior Analysis, 36</i>, 147–185.</li>
+      <li>Iwata, B. A., Dorsey, M. F., Slifer, K. J., Bauman, K. E., &amp; Richman, G. S. (1994). Toward a functional analysis of self-injury. <i>Journal of Applied Behavior Analysis, 27</i>, 197–209.</li>
+      <li>Kofler, M. J., Rapport, M. D., &amp; Alderson, R. M. (2008). Quantifying ADHD classroom inattentiveness, its moderators, and variability: A meta-analytic review. <i>Journal of Child Psychology and Psychiatry, 49</i>, 59–69.</li>
+      <li>Laraway, S., Snycerski, S., Michael, J., &amp; Poling, A. (2003). Motivating operations and terms to describe them. <i>Journal of Applied Behavior Analysis, 36</i>, 407–414.</li>
+      <li>Lerman, D. C., Iwata, B. A., &amp; Wallace, M. D. (1999). Side effects of extinction: Prevalence of bursting and aggression during the treatment of self-injurious behavior. <i>Journal of Applied Behavior Analysis, 32</i>, 1–8.</li>
+      <li>MacSuga-Gage, A. S., &amp; Simonsen, B. (2015). Examining the effects of teacher-directed opportunities to respond on student outcomes: A systematic review. <i>Education and Treatment of Children, 38</i>, 211–239.</li>
+      <li>Müller, C. M., Hofmann, V., Begert, T., &amp; Cillessen, A. H. N. (2018). Peer influence on disruptive classroom behavior depends on teachers' instructional practice. <i>Journal of Applied Developmental Psychology, 56</i>, 99–108.</li>
+      <li>National Center for Education Statistics. (2024). Students with disabilities. <i>Condition of Education</i>.</li>
+      <li>Shogren, K. A., Faggella-Luby, M. N., Bae, S. J., &amp; Wehmeyer, M. L. (2004). The effect of choice-making as an intervention for problem behavior: A meta-analysis. <i>Journal of Positive Behavior Interventions, 6</i>, 228–237.</li>
+      <li>Simonsen, B., Fairbanks, S., Briesch, A., Myers, D., &amp; Sugai, G. (2008). Evidence-based practices in classroom management: Considerations for research to practice. <i>Education and Treatment of Children, 31</i>(3), 351–380.</li>
+      <li>Stichter, J. P., Lewis, T. J., Whittaker, T. A., Richter, M., Johnson, N. W., &amp; Trussell, R. P. (2009). Assessing teacher use of opportunities to respond and effective classroom management strategies. <i>Journal of Positive Behavior Interventions, 11</i>, 68–81.</li>
+      <li>Sutherland, K. S., Wehby, J. H., &amp; Copeland, S. R. (2000). Effect of varying rates of behavior-specific praise on the on-task behavior of students with EBD. <i>Journal of Emotional and Behavioral Disorders, 8</i>, 2–8.</li>
+    </ul>
+  </div>
+</div>
+
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
