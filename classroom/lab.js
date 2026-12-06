@@ -1,4 +1,4 @@
-/* Intervention lab: build interventions from the model's own mechanisms, then test any
+/* Intervention lab: describe interventions by what is done (not by effect sizes), then test any
  * intervention against a comparison on any measure the model produces. */
 (function () {
   'use strict';
@@ -33,13 +33,14 @@
 
   // ---------- build ----------
   let draft = null, confirmDel = false;
-  const blank = () => ({ id: null, name: '', target: 'student', time: 5, duration: 120, levers: {}, teach: null, outOfRoom: false });
-  const durText = s => s <= 0 ? 'Instant' : s < 60 ? s + ' s' : Math.floor(s / 60) + ' min' + (s % 60 ? ' ' + s % 60 + ' s' : '');
-  const lv = (v, k) => (v.levers && v.levers[k]) || 0;
+  const blank = () => ({ id: null, name: '', target: 'student', time: 3, duration: 180, parts: {}, teach: null });
+  const pick = (id, label, opts, val, hint) => '<div class="qrow"><label for="' + id + '">' + label + '</label><select id="' + id + '">' +
+    opts.map(o => '<option value="' + o[0] + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>' + (hint ? '<small class="muted">' + hint + '</small>' : '') + '</div>';
+  const nearest = (list, v) => list.reduce((a, b) => Math.abs(b[0] - v) < Math.abs(a[0] - v) ? b : a)[0];
 
   function renderBuild() {
     if (!draft) draft = blank();
-    const d = draft, g = M.LEVER_GROUPS;
+    const d = draft, legacy = !d.parts && d.levers;
     $('paneBuild').innerHTML =
       '<div class="labgrid"><aside class="lablist">' +
       '<h3>Your interventions</h3>' +
@@ -48,17 +49,15 @@
       '<div class="stack"><button class="btn" type="button" id="bNew">New from scratch</button>' +
       '<label for="bEx" class="muted">Start from an example</label><select id="bEx"><option value="">Choose…</option>' + M.EXAMPLES.map((e, i) => '<option value="' + i + '">' + esc(e.name) + '</option>').join('') + '</select></div>' +
       '</aside><form id="bForm" class="labform" novalidate>' +
-      '<p class="note">Describe what the intervention does, not how well it works. The simulation works out the effect on each student from their needs and state.</p>' +
+      '<p class="note">Describe what is done, the way you would explain it to a colleague. You are not asked how strong or effective any part is, because nobody knows that in advance. Each time the intervention is used, the simulation draws the strength of every part from a plausible range, separately for each student, and works out the effect from that student\'s needs and state. Testing it shows how much the result varies.</p>' +
+      (legacy ? '<p class="note"><b>This one was built with the old sliders.</b> It still works as saved. Answer the questions below and save to convert it.</p>' : '') +
       '<div class="row2"><label for="bName">Name</label><input id="bName" type="text" maxlength="60" value="' + esc(d.name) + '" placeholder="For example: fidget tool"></div>' +
-      '<div class="row2"><label for="bTarget">Used with</label><select id="bTarget"><option value="student"' + (d.target !== 'class' ? ' selected' : '') + '>one student</option><option value="class"' + (d.target === 'class' ? ' selected' : '') + '>the whole class</option></select></div>' +
-      slider('bTime', 'Takes the teacher', d.time, 0, 30, 1, v => v + ' s', 'Time you are occupied and cannot do anything else.') +
-      slider('bDur', 'Effect lasts', d.duration, 0, 600, 10, durText, 'How long the changes below stay in place. Instant means only the moment it is given.') +
-      Object.keys(g).map(grp => '<fieldset><legend>' + g[grp] + '</legend>' + M.LEVERS.filter(l => l.group === grp).map(l =>
-        slider('lv_' + l.key, l.label, lv(d, l.key), l.min, l.max, 0.1, v => v === 0 ? 'none' : (v > 0 && l.min < 0 ? '+' : '') + v.toFixed(1), l.hint)).join('') + '</fieldset>').join('') +
-      '<fieldset><legend>What it teaches directly</legend>' +
-      '<div class="row2"><label for="bTeach">Skill taught</label><select id="bTeach"><option value="">nothing directly</option>' + POSITIVE.map(k => '<option value="' + k + '"' + (d.teach && d.teach.skill === k ? ' selected' : '') + '>' + M.LEARN[k].label.toLowerCase() + '</option>').join('') + '</select></div>' +
-      slider('bTeachS', 'Teaching strength', d.teach ? d.teach.strength : 1, 0.2, 1, 0.1, v => v.toFixed(1), 'How much is learned also depends on how settled the student is when it is taught.') +
-      '<label class="check"><input type="checkbox" id="bOut"' + (d.outOfRoom ? ' checked' : '') + '> Takes the student out of the room</label></fieldset>' +
+      pick('bTarget', 'Used with', [['student', 'One student'], ['class', 'The whole class']], d.target) +
+      pick('bTime', 'How long are you tied up?', M.TIMES, nearest(M.TIMES, d.time || 0)) +
+      pick('bDur', 'How long does it go on?', M.LASTS, nearest(M.LASTS, d.duration || 0)) +
+      '<fieldset><legend>What happens</legend>' + M.PARTS.map(P => pick('pt_' + P.key, P.q, P.opts, (d.parts && d.parts[P.key]) || P.opts[0][0])).join('') + '</fieldset>' +
+      '<fieldset><legend>Teaching</legend>' +
+      pick('bTeach', 'Is the student taught a skill to use later?', [['', 'No']].concat(POSITIVE.map(k => [k, 'Yes: ' + M.LEARN[k].label.toLowerCase()])), d.teach ? d.teach.skill : '') + '</fieldset>' +
       '<div class="actions"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="bSaveTest">Save and test</button>' +
       (d.id ? '<button class="btn" type="button" id="bDel">' + (confirmDel ? 'Confirm delete' : 'Delete') + '</button>' : '') +
       '<span id="bMsg" class="muted" role="status"></span></div>' +
@@ -67,16 +66,10 @@
       '</form></div>';
     $('bJson').value = JSON.stringify(strip(readForm()));
   }
-  function slider(id, label, val, min, max, step, show, hint) {
-    return '<div class="lever"><div class="lever-top"><label for="' + id + '">' + label + '</label><output id="' + id + '_o">' + show(+val) + '</output></div>' +
-      '<input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" data-show="' + id + '">' +
-      (hint ? '<small>' + hint + '</small>' : '') + '</div>';
-  }
-  const shows = {};
   function readForm() {
-    const d = { id: draft.id, name: $('bName').value.trim(), target: $('bTarget').value, time: +$('bTime').value, duration: +$('bDur').value, levers: {}, teach: null, outOfRoom: $('bOut').checked };
-    M.LEVERS.forEach(l => { const v = Math.round(+$('lv_' + l.key).value * 10) / 10; if (v) d.levers[l.key] = v; });
-    if ($('bTeach').value) d.teach = { skill: $('bTeach').value, strength: +$('bTeachS').value };
+    const d = { id: draft.id, name: $('bName').value.trim(), target: $('bTarget').value, time: +$('bTime').value, duration: +$('bDur').value, parts: {}, teach: null };
+    M.PARTS.forEach(P => { const v = $('pt_' + P.key).value; if (v !== P.opts[0][0]) d.parts[P.key] = v; });
+    if ($('bTeach').value) d.teach = { skill: $('bTeach').value };
     return d;
   }
   const strip = d => { const x = Object.assign({}, d); delete x.id; return x; };
@@ -93,20 +86,13 @@
   }
   lab.addEventListener('input', e => {
     const t = e.target;
-    if (t.dataset && t.dataset.show) {
-      const id = t.dataset.show, v = +t.value;
-      const out = $(id + '_o');
-      if (id === 'bTime') out.textContent = v + ' s';
-      else if (id === 'bDur') out.textContent = durText(v);
-      else if (id === 'bTeachS') out.textContent = v.toFixed(1);
-      else { const l = M.LEVERS.find(x => 'lv_' + x.key === id); out.textContent = v === 0 ? 'none' : (v > 0 && l.min < 0 ? '+' : '') + v.toFixed(1); }
-    }
     if (t.closest('#bForm') && t.id !== 'bJson') $('bJson').value = JSON.stringify(strip(readForm()));
   });
   lab.addEventListener('submit', e => { if (e.target.id === 'bForm') { e.preventDefault(); save(false); } });
   lab.addEventListener('change', e => {
     if (e.target.id === 'bEx' && e.target.value !== '') { draft = Object.assign(blank(), JSON.parse(JSON.stringify(M.EXAMPLES[+e.target.value]))); confirmDel = false; renderBuild(); $('bMsg').textContent = 'Example loaded. Adjust it, then save.'; }
     if (e.target.closest && e.target.closest('#paneTest')) readTestForm();
+    if (e.target.closest && e.target.closest('#bForm') && e.target.id !== 'bJson') $('bJson').value = JSON.stringify(strip(readForm()));
   });
   lab.addEventListener('click', e => {
     const t = e.target;
@@ -125,7 +111,7 @@
     } else if (t.id === 'bLoad') {
       try {
         const x = JSON.parse($('bJson').value);
-        if (!x || typeof x !== 'object' || !x.levers) throw new Error('no levers');
+        if (!x || typeof x !== 'object' || (!x.levers && !x.parts)) throw new Error('not an intervention');
         draft = Object.assign(blank(), x, { id: null }); renderBuild(); $('bMsg').textContent = 'Loaded. Save it to keep it.';
       } catch (err) { $('bMsg').textContent = 'That text is not an intervention. Copy it again from the Share box.'; }
     } else if (t.id === 'tRun') startRun();
@@ -269,6 +255,7 @@
     const perTable = per.length > 1 ? '<h3>Student by student</h3><div class="tablewrap"><table class="results"><thead><tr><th>Student</th><th>Trials</th><th>On-task</th><th>Agitation</th><th>Reached peak</th><th>Largest learning change</th></tr></thead><tbody>' +
       per.map(id => '<tr><td>' + M.ROSTER[id].name + '</td><td>' + S.per[id].on.n + '</td>' + cell(id, 'on') + cell(id, 'agi') + cell(id, 'peak') + biggest(id) + '</tr>').join('') + '</tbody></table></div>' : '';
     return head + '<h3>What changed</h3>' + summary + table('In the moment', now) + table('What students learn', learn) + perTable +
+      '<p class="note">For interventions you built, the strength of each part was not fixed: every trial drew it from a plausible range, so the ranges above include not knowing how strongly it lands for a given student.</p>' +
       '<p class="note">These results follow from the simulation\'s assumptions about why students behave as they do. They show what to expect if those assumptions hold, and are a way to rehearse reasoning about an intervention. They are not evidence that it works with real students. That needs data from a real classroom, for example a single-case design.</p>';
   }
   const short = s => s.length > 22 ? s.slice(0, 21) + '…' : s;

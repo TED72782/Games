@@ -135,8 +135,9 @@ select { background: var(--surface); border: 1px solid var(--line); border-radiu
 .linkish { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; text-align: left; font-weight: 700; }
 .stack { display: grid; gap: 6px; }
 .labform { display: grid; gap: 10px; min-width: 0; }
-.labform fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 18px; margin: 0; }
+.labform fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 18px; margin: 0; align-items: end; }
 .labform legend { font-weight: 700; padding: 0 6px; }
+.qrow { display: grid; gap: 4px; margin: 6px 0; min-width: 0; } .qrow label { font-weight: 700; font-size: 14px; } .qrow select { width: 100%; min-width: 0; }
 .row2 { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; align-items: center; }
 .labform input[type="text"], .labform textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 34px; width: 100%; }
 .lever { display: grid; gap: 2px; }
@@ -332,7 +333,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
 
     <h3>Intervention lab</h3>
     <ul>
-      <li><b>Build</b> your own interventions by describing what they do: what they give the student (attention, an item, sensory input, less work), what they change around the student (noise, peers, space, predictability, difficulty), how they are delivered (tone, engagement, choice), what they teach directly, and how long the effect lasts. Start from an example if you prefer. Saved interventions appear under <b>Your interventions</b> in Your moves.</li>
+      <li><b>Build</b> your own interventions by answering plain questions about what is done: what the adult does and how they come across, what happens to the work, whether the student gets something or a say, where the student is, whether they are told what is coming, and whether a skill is taught. You are never asked how strong or effective any part is. The simulation treats that as unknown and draws it from a plausible range each time the intervention is used, for each student. Start from an example if you prefer. Saved interventions appear under <b>Your interventions</b> in Your moves.</li>
       <li><b>Test</b> any intervention, yours or built-in, against doing nothing or against another move. Pick who it is for and when it is given. A moment test follows what happens over the next few minutes. An every-time test uses it all day, over one to three days, so you see what students learn from it.</li>
       <li>Results list every measure the model has, from on-task time and agitation to time out of instruction, neighbours' behavior and each learnable behavior, with a range and a plain verdict, plus a student-by-student breakdown.</li>
     </ul>
@@ -401,7 +402,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
     <p>Mixed-reality simulators such as TeachLivE and Mursion give trainees repeated, low-stakes practice (Dieker et al., 2023). In a randomized trial, trainees who were coached between simulated sessions improved faster and moved away from punitive, removal-oriented responses; practice alone did not do that (Cohen et al., 2020). The coach notes here follow that finding. Turn them off to test yourself, and read the debrief afterwards.</p>
 
     <h3>How interventions are tested</h3>
-    <p>Interventions are defined by mechanism rather than outcome, so the effect is never typed in. Each lever moves a quantity the automaton already uses: noise feeds stress in proportion to sensory sensitivity; demand feeds the pull to escape; attention, items and sensory input are reinforcers that strengthen whatever the student is doing when they arrive; peer contact scales coupling to neighbouring desks. Tests use paired comparisons with common random numbers: the classroom is copied at the chosen moment and both copies face the same events, so differences come from the intervention. Ranges are 90% bootstrap intervals over trials. This mirrors the logic of the single-case designs used in special education research (Kratochwill et al., 2010), but it tests the model, not children.</p>
+    <p>Interventions are described by what is done, not by outcome or strength. Each answer maps to a range on a quantity the automaton already uses, and the value inside the range is drawn again every time, because how strongly an ingredient lands for a particular child is not known in advance: noise feeds stress in proportion to sensory sensitivity; demand feeds the pull to escape; attention, items and sensory input are reinforcers that strengthen whatever the student is doing when they arrive; peer contact scales coupling to neighbouring desks. Tests use paired comparisons with common random numbers: the classroom is copied at the chosen moment and both copies face the same events, so differences come from the intervention. Ranges are 90% bootstrap intervals over trials. This mirrors the logic of the single-case designs used in special education research (Kratochwill et al., 2010), but it tests the model, not children.</p>
 
     <h3>Limits</h3>
     <p>Rates and effect sizes in the model are calibrated by hand to be plausible, not fitted to data. The students are composites. Real functional behavior assessment takes direct observation over days and a team that includes the family. Use this to rehearse thinking, not to predict children.</p>

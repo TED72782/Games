@@ -34,22 +34,24 @@ appropriately. Tick **Show grids** to see the automaton behind each student.
 
 ## Intervention lab
 
-**Build.** Define an intervention by what it does, never by how well it works:
+**Build.** Describe an intervention by what is done, in the terms a teacher would use
+with a colleague. The form asks: what the adult does with the student and how they come
+across; what happens to the work; whether the student gets a say, an item, a fidget, a
+chance to move or something that cuts noise; where the student is; whether they are shown
+what is coming; whether the activity becomes more engaging or the room changes; whether a
+skill is taught; how long the teacher is tied up and how long it goes on.
 
-- *What it gives the student:* adult attention, a preferred item, movement or sensory
-  input, more or less task demand (less demand is escape).
-- *What it changes around the student:* noise and clutter, contact with classmates, space
-  to settle, predictability, task difficulty.
-- *How it is delivered:* tone (warm to firm), engagement, choice.
-- *What it teaches directly,* how long the effect lasts, how long it occupies the teacher,
-  and whether it takes the student out of the room.
-
-Each lever moves a quantity the automaton already uses, so the effect on a given student
-in a given phase is computed, not typed in. Attention, items, sensory input and escape are
-reinforcers: they strengthen whatever the student is doing when they arrive, so the same
-intervention can teach asking, teach acting out, or teach avoidance depending on timing.
-Saved interventions appear in the live classroom and are stored in the browser; the Share
-box exports and imports them as text.
+Nothing asks how strong or effective a part is, because that is not known when an
+intervention is put in place. Each answer maps to a *range* on a quantity the automaton
+already uses (attention, task demand, difficulty, noise, peer contact, space,
+predictability, tone, engagement, choice, item, sensory input). Every time the
+intervention is used, the strength of each part is drawn from its range, separately for
+each student, along with how long it lasts and how well any teaching takes. Attention,
+items, sensory input and escape are reinforcers: they strengthen whatever the student is
+doing when they arrive, so the same intervention can teach asking, acting out or
+avoidance depending on timing. Saved interventions appear in the live classroom and are
+stored in the browser; the Share box exports and imports them as text. Interventions
+saved with the earlier slider form still run as saved.
 
 **Test.** Compare any intervention, custom or built-in, against doing nothing or another
 move, for one student or any student, given at a chosen moment (starts to get agitated,

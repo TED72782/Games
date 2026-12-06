@@ -801,16 +801,55 @@
   ];
   const LEVER_GROUPS = { gives: 'What it gives the student', around: 'What it changes around the student', how: 'How it is delivered' };
 
+  // What a teacher actually knows about an intervention is what is done, not how strongly
+  // each ingredient lands for a given child. So interventions are described by observable
+  // answers. Each answer maps to a range on one or more levers, and the strength inside
+  // that range is drawn afresh for every student every time the intervention is used.
+  const PARTS = [
+    { key: 'adult', q: 'What does the adult do with the student?', opts: [
+      ['none', 'Nothing directly'], ['brief', 'A brief word or gesture', { attention: [0.15, 0.45] }],
+      ['talk', 'Talks with the student for a while', { attention: [0.4, 0.8] }], ['stay', 'Stays beside the student', { attention: [0.6, 1] }]] },
+    { key: 'tone', q: 'How does the adult come across?', opts: [
+      ['plain', 'Matter-of-fact'], ['warm', 'Calm and warm', { tone: [-0.9, -0.3] }], ['firm', 'Firm or stern', { tone: [0.4, 1] }]] },
+    { key: 'work', q: 'What happens to the student\'s work?', opts: [
+      ['same', 'Carries on as before'], ['pause', 'Stops for now', { demand: [-1, -0.7] }], ['less', 'Is shortened', { demand: [-0.6, -0.2] }],
+      ['easier', 'Is made easier or broken into steps', { difficulty: [-0.8, -0.3] }], ['harder', 'More or harder work is added', { demand: [0.2, 0.7], difficulty: [0.2, 0.6] }]] },
+    { key: 'choice', q: 'Does the student get a say?', opts: [['no', 'No'], ['yes', 'Yes: chooses the order, materials or place', { choice: [0.4, 1] }]] },
+    { key: 'thing', q: 'Does the student get something?', opts: [
+      ['none', 'Nothing'], ['item', 'A favourite item or activity', { item: [0.6, 1] }], ['fidget', 'Something to fidget with', { sensory: [0.2, 0.6] }],
+      ['move', 'A chance to get up and move', { sensory: [0.5, 1] }], ['quiet', 'Headphones or something else that cuts noise', { noise: [-1, -0.5] }]] },
+    { key: 'place', q: 'Where is the student while it lasts?', opts: [
+      ['seat', 'Where they already are'], ['corner', 'A quieter spot in the room', { space: [0.5, 1], peers: [-1, -0.6], noise: [-0.7, -0.2] }],
+      ['apart', 'Moved away from classmates', { peers: [-1, -0.5] }], ['together', 'Paired with a classmate', { peers: [0.3, 0.9] }], ['out', 'Out of the room', null, true]] },
+    { key: 'ahead', q: 'Is the student shown or told what is coming?', opts: [['no', 'No'], ['yes', 'Yes: a schedule, timer or warning', { predict: [0.4, 1] }]] },
+    { key: 'active', q: 'Does it make the activity more engaging?', opts: [['no', 'No'], ['yes', 'Yes: questions, hands-on materials or a game', { engage: [0.3, 0.9] }]] },
+    { key: 'room', q: 'Does it change the room itself?', opts: [['no', 'No'], ['quieter', 'Quieter or dimmer', { noise: [-0.8, -0.3] }], ['louder', 'Louder or busier', { noise: [0.3, 0.8] }]] }
+  ];
+  const TIMES = [[3, 'A few seconds'], [10, 'About ten seconds'], [20, 'About twenty seconds'], [30, 'Half a minute']];
+  const LASTS = [[0, 'Only that moment'], [60, 'About a minute'], [180, 'A few minutes'], [300, 'About five minutes'], [600, 'About ten minutes']];
+  function resolveDef(def, rnd) {
+    if (!def.parts) return def;                       // older saved interventions carry exact levers
+    const lev = {}; let out = false;
+    for (const P of PARTS) {
+      const o = P.opts.find(x => x[0] === def.parts[P.key]);
+      if (!o) continue;
+      if (o[3]) out = true;
+      for (const k in (o[2] || {})) { const r = o[2][k], v = r[0] + (r[1] - r[0]) * rnd(); if (lev[k] === undefined || Math.abs(v) > Math.abs(lev[k])) lev[k] = v; }
+    }
+    return Object.assign({}, def, { levers: lev, outOfRoom: out, duration: Math.round((def.duration || 0) * (0.7 + 0.6 * rnd())),
+      teach: def.teach && def.teach.skill ? { skill: def.teach.skill, strength: 0.4 + 0.6 * rnd() } : null });
+  }
+
   const EXAMPLES = [
-    { name: 'Noise-cancelling headphones', target: 'student', time: 4, duration: 300, levers: { noise: -0.9 } },
-    { name: 'Movement pass', target: 'student', time: 3, duration: 60, levers: { sensory: 0.8, demand: -0.5 } },
-    { name: 'Quiet corner with a timer', target: 'student', time: 6, duration: 90, levers: { space: 0.8, peers: -0.9, noise: -0.5, demand: -0.7 } },
-    { name: 'Check-in, check-out', target: 'student', time: 10, duration: 240, levers: { attention: 0.6, tone: -0.6, engage: 0.3 } },
-    { name: 'Teach a calm-down routine', target: 'student', time: 30, duration: 0, levers: { tone: -0.5, attention: 0.4 }, teach: { skill: 'selfcalm', strength: 1 } },
-    { name: 'Firm warning', target: 'student', time: 3, duration: 0, levers: { tone: 0.9, attention: 0.5 } },
-    { name: 'Visual schedule for the class', target: 'class', time: 15, duration: 600, levers: { predict: 0.8 } },
-    { name: 'Choice board', target: 'student', time: 5, duration: 180, levers: { choice: 0.8, engage: 0.2 } },
-    { name: 'Easier version of the task', target: 'student', time: 8, duration: 240, levers: { difficulty: -0.6 } }
+    { name: 'Noise-cancelling headphones', target: 'student', time: 3, duration: 300, parts: { thing: 'quiet' } },
+    { name: 'Movement pass', target: 'student', time: 3, duration: 60, parts: { thing: 'move', work: 'pause' } },
+    { name: 'Quiet corner with a timer', target: 'student', time: 10, duration: 60, parts: { place: 'corner', work: 'pause', ahead: 'yes' } },
+    { name: 'Check-in, check-out', target: 'student', time: 10, duration: 180, parts: { adult: 'talk', tone: 'warm' } },
+    { name: 'Teach a calm-down routine', target: 'student', time: 30, duration: 0, parts: { adult: 'talk', tone: 'warm' }, teach: { skill: 'selfcalm' } },
+    { name: 'Firm warning', target: 'student', time: 3, duration: 0, parts: { adult: 'brief', tone: 'firm' } },
+    { name: 'Visual schedule for the class', target: 'class', time: 20, duration: 600, parts: { ahead: 'yes' } },
+    { name: 'Choice board', target: 'student', time: 10, duration: 180, parts: { choice: 'yes', active: 'yes' } },
+    { name: 'Easier version of the task', target: 'student', time: 10, duration: 300, parts: { work: 'easier' } }
   ];
 
   Sim.prototype.modsFor = function (s) {
@@ -833,16 +872,16 @@
   };
 
   Sim.prototype.applyIntervention = function (def, id, force) {
-    const T = this.teacher, v = def.levers || {}, cls = def.target === 'class';
+    const T = this.teacher, v = def.levers || {}, cls = def.target === 'class', hands = def.parts && def.parts.adult && def.parts.adult !== 'none';
     if (this.done) return { ok: false, msg: 'The session has ended.' };
     if (!force && this.t < T.busyUntil) return { ok: false, msg: 'You are still busy (' + T.doing + ').' };
     const targets = cls ? this.students.filter(s => this.t >= s.until.away) : [this.students[id]];
     if (!cls && (!targets[0] || this.t < targets[0].until.away)) return { ok: false, msg: 'That student is out of the room.' };
     T.busyUntil = this.t + (def.time || 0); T.doing = def.name + (cls ? '' : ', ' + targets[0].name);
-    if (!cls && ((def.time || 0) >= 3 || (v.attention || 0) > 0)) { const p = this.seatPos(id); T.tx = p.x + 0.45; T.ty = p.y + 0.1; T.withId = id; }
+    if (!cls && ((def.time || 0) >= 3 || (v.attention || 0) > 0 || hands)) { const p = this.seatPos(id); T.tx = p.x + 0.45; T.ty = p.y + 0.1; T.withId = id; }
     const notes = [], taught = [];
     for (const s of targets) {
-      const behaviorNow = s.behavior, r = this.applyTo(s, def);
+      const behaviorNow = s.behavior, r = this.applyTo(s, resolveDef(def, this.rand));
       r.notes.forEach(n => notes.push(n)); r.taught.forEach(x => taught.push(x));
       this.abc.push({ t: this.t, sid: s.id, a: this.t - s.lastATime < 120 ? s.lastA : 'No clear trigger seen', b: behaviorNow, c: def.name, taught: r.taught[0] || 'none' });
     }
@@ -1521,7 +1560,7 @@
     };
   };
 
-  const api = { Sim, N, CELLS, ROSTER, ACTIONS, CLASS_ACTIONS, ACTIVITIES, SCHEDULE, SESSION_LEN, DAY_START, clock, FUNCTIONS, STATE_NAMES, LEARN, LEARN_KEYS, ROUTE_LABEL, level, LEARN_SPEED, ZONES, REL, RELATIONS, SETTING, fnW, LEVERS, LEVER_GROUPS, EXAMPLES, CONDITIONS, POLICIES, METRICS, runTest, summarise,
+  const api = { Sim, N, CELLS, ROSTER, ACTIONS, CLASS_ACTIONS, ACTIVITIES, SCHEDULE, SESSION_LEN, DAY_START, clock, FUNCTIONS, STATE_NAMES, LEARN, LEARN_KEYS, ROUTE_LABEL, level, LEARN_SPEED, ZONES, REL, RELATIONS, SETTING, fnW, LEVERS, LEVER_GROUPS, PARTS, TIMES, LASTS, resolveDef, EXAMPLES, CONDITIONS, POLICIES, METRICS, runTest, summarise,
     S: { REG, ENG, OFF, AGI, ACT, REC }, problemLevel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ClassroomModel = api;
 })(typeof window !== 'undefined' ? window : globalThis);
