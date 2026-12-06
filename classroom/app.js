@@ -713,8 +713,6 @@
     $('classMoves').innerHTML = Object.keys(M.CLASS_ACTIONS).map(k => '<button class="btn" type="button" data-class="' + k + '">' + M.CLASS_ACTIONS[k].label + (k === 'otr' ? ' (Q)' : '') + '</button>').join('');
     $('gridsBtn').hidden = !showGrids;
     $('legend').innerHTML = M.STATE_NAMES.map((n, i) => '<span style="--c:var(' + STATE_VARS[i] + ')">' + n + '</span>').join('') + '<span style="--c:transparent">T teacher · P paraeducator · ' + (showGrids ? 'desk rim colour shows phase</span><button type="button" data-grids>What do the grids show?</button>' : 'each student acts out their current state</span>');
-    const total = M.SESSION_LEN;
-$('schedule').innerHTML = '<div class="sched-top"><b id="schedNow"></b><span id="schedTime"></span></div><div class="sched-bar" role="progressbar" aria-label="Progress through the current activity" aria-valuemin="0" aria-valuemax="100"><i id="playhead"></i></div><div class="sched-next" id="schedNext"></div>';
   }
 
   function status(msg, hold) { $('status').textContent = msg; statusUntil = performance.now() + (hold || 3500); }
@@ -848,11 +846,23 @@ $('schedule').innerHTML = '<div class="sched-top"><b id="schedNow"></b><span id=
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => rb.addEventListener(ev, stop));
     rb.addEventListener('click', () => { if (held) { held = false; return; } rewind(); });
     const rs = $('resetBtn'); let armed = 0;
-    const disarm = () => { clearTimeout(armed); armed = 0; rs.textContent = 'Restart day'; };
+    const disarm = () => { clearTimeout(armed); armed = 0; rs.lastChild.textContent = ''; rs.classList.remove('armed'); };
     rs.addEventListener('click', () => {
-      if (!armed && sim.t > 0) { rs.textContent = 'Tap again to restart'; armed = setTimeout(disarm, 3000); return; }
+      if (!armed && sim.t > 0) { rs.lastChild.textContent = 'Tap again to restart'; rs.classList.add('armed'); armed = setTimeout(disarm, 3000); return; }
       disarm(); restore(0);
     });
+    // Tap or drag back along the bar to rewind within the current activity.
+    const hit = $('schedHit'); let scrub = false;
+    const seek = e => {
+      const b = hit.getBoundingClientRect(), seg = M.SCHEDULE[sim.segI];
+      const tt = seg[1] + Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * (seg[2] - seg[1]);
+      if (tt >= sim.t - 30) return;
+      let i = snaps.length - 1; while (i > 0 && snaps[i].t > tt + 30) i--;
+      if (snaps[i].t < sim.t) restore(i);
+    };
+    hit.addEventListener('pointerdown', e => { scrub = true; hit.setPointerCapture(e.pointerId); seek(e); });
+    hit.addEventListener('pointermove', e => { if (scrub) seek(e); });
+    ['pointerup', 'pointercancel'].forEach(ev => hit.addEventListener(ev, () => { scrub = false; }));
   }
   $('fastLearn').addEventListener('change', e => { sim.learnSpeed = e.target.checked ? 1 : M.LEARN_SPEED; cardKey = ''; });
   function nextDay() { newSim(sim.exportLearning(), sim.day + 1); }

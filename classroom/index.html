@@ -70,6 +70,11 @@ main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr
 #room { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; }
 .schedule { border-top: 1px solid var(--line); padding: 8px 12px 10px; display: grid; gap: 5px; font-size: 13px; }
 .sched-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; } .sched-top b { font-size: 14px; } .sched-top span, .sched-next { color: var(--muted); }
+.sched-row { display: flex; align-items: center; gap: 6px; }
+.sbtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; min-width: 38px; height: 34px; padding: 0 8px; cursor: pointer; justify-content: center; font-size: 13px; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.sbtn:hover, .sbtn.armed { border-color: var(--accent); } .sbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sbtn svg { width: 18px; height: 18px; fill: currentColor; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; flex: none; } .sbtn span:empty { display: none; }
+.sched-hit { flex: 1 1 auto; min-width: 0; padding: 13px 0; cursor: pointer; touch-action: none; }
 .sched-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .sched-bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 4px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
@@ -216,10 +221,8 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
         <button type="button" data-speed="16" aria-pressed="false">16×</button>
         <button type="button" data-speed="60" aria-pressed="false">60×</button>
       </div>
-      <button class="btn" id="rewindBtn" type="button" title="Go back one minute. Hold to keep going back.">Rewind 1 min</button>
       <button class="btn" id="skipBtn" type="button" title="Run ahead to the start of the next activity without you teaching">Skip to next activity</button>
       <button class="btn" id="endBtn" type="button">End and debrief</button>
-      <button class="btn" id="resetBtn" type="button" title="Start this day again from the morning, with the same class">Restart day</button>
       <button class="btn" id="nextBtn" type="button">Next day</button>
       <button class="btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="extra">More</button>
       <div class="extra" id="extra">
@@ -240,7 +243,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
     <div class="col">
       <section class="panel stage p-stage" aria-label="Classroom">
         <canvas id="room" width="880" height="600" tabindex="0" aria-label="Animated classroom. Each student acts out their current state. Click a student to select, click the floor to move the teacher."></canvas>
-        <div class="schedule" id="schedule"></div>
+        <div class="schedule" id="schedule"><div class="sched-top"><b id="schedNow"></b><span id="schedTime"></span></div><div class="sched-row"><button class="sbtn" id="resetBtn" type="button" title="Restart this day from the morning, with the same class" aria-label="Restart day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5.5v13L9 12z"/></svg><span></span></button><button class="sbtn" id="rewindBtn" type="button" title="Go back one minute. Hold to keep going back." aria-label="Rewind one minute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13L3 12zM21 5.5v13L12 12z"/></svg></button><div class="sched-hit" id="schedHit" title="Tap or drag back along the bar to rewind within this activity"><div class="sched-bar" role="progressbar" aria-label="Progress through the current activity" aria-valuemin="0" aria-valuemax="100"><i id="playhead"></i></div></div></div><div class="sched-next" id="schedNext"></div></div>
         <div class="legend" id="legend"></div>
       </section>
       <section class="panel p-meas" aria-label="Class measures">
@@ -299,7 +302,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
     <ul>
       <li>Press <b>Start session</b>. Press it again, or Space, to pause. You can make moves while paused.</li>
       <li><b>1×, 4×, 16×, 60×</b> set the speed. One simulated second is one real second of school, shown five times faster at 1×: a whole day takes about 78 minutes at 1×, 20 minutes at 4×, 5 minutes at 16× and just over a minute at 60×. Slow down when something needs you.</li>
-      <li><b>Rewind 1 min</b> goes back one minute so you can try the same moment a different way. Hold it to keep going back. <b>Restart day</b> starts the same day again from the morning.</li>
+      <li>The two buttons beside the progress bar under the classroom go back in time. The double arrow <b>rewinds one minute</b> so you can try the same moment a different way; hold it to keep going back, or tap or drag back along the bar. The arrow with a line <b>restarts the day</b> from the morning with the same class.</li>
       <li><b>Skip to next activity</b> runs ahead to the next item on the schedule without you teaching. Whatever happens in between still happens.</li>
       <li>On-task time and missed instruction are counted only during lessons, not during arrival, recess, lunch or dismissal. Recess and lunch let students recover from fatigue, and they are loud and unstructured, which is hard for some.</li>
       <li>After a full outburst a student is worn out for an hour or so and is unlikely to peak again soon.</li>
