@@ -140,6 +140,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
       </div>
       <label class="check"><input type="checkbox" id="coachOn" checked> Coach notes</label>
       <label class="check"><input type="checkbox" id="showFn"> Show functions</label>
+      <label class="check"><input type="checkbox" id="gridsOn"> Show grids</label>
       <button class="btn" id="endBtn" type="button">End and debrief</button>
       <button class="btn" id="newBtn" type="button">New session</button>
       <button class="btn" id="gridsBtn" type="button">Reading the grids</button>
@@ -150,7 +151,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
   <main>
     <div class="col">
       <section class="panel stage" aria-label="Classroom">
-        <canvas id="room" width="880" height="600" tabindex="0" aria-label="Classroom floor plan. Click a student to select, click the floor to move the teacher."></canvas>
+        <canvas id="room" width="880" height="600" tabindex="0" aria-label="Animated classroom. Each student acts out their current state. Click a student to select, click the floor to move the teacher."></canvas>
         <div class="schedule" id="schedule"></div>
         <div class="legend" id="legend"></div>
       </section>

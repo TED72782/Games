@@ -24,6 +24,14 @@ node classroom/sim-check.js   # headless check of the model with three scripted 
 - **Show functions** reveals each student's function for guided practice.
 - Space pauses, Q asks the class a question, 1 to 8 select students.
 
+## What you see
+
+The grids are hidden by default. Each student is an animated character who acts out
+their current state: writing, attending, drifting off in their own way (head down,
+chatting, doodling, tipping the chair), fidgeting when agitated, standing and shouting or
+crying at acceleration and peak, slumping in de-escalation, and raising a card to ask
+appropriately. Tick **Show grids** to see the automaton behind each student.
+
 ## The model
 
 Each student is a 14 × 14 probabilistic cellular automaton updated once per simulated
