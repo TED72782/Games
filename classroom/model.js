@@ -167,6 +167,24 @@
     bus: { label: 'Trouble on the bus', clue: 'came in arguing, bag shoved under the desk', react: 0.1, base: 0.06, pulse: 0.3 },
     good: { label: 'A good morning', clue: 'came in smiling and chatty', react: -0.1, base: -0.03, rapport: 0.05, good: true }
   };
+  // Lunch is eaten in the cafeteria, at two tables in the usual seating order. Recess is on
+  // the playground, where students choose an area. Whoever shares an area is a neighbour
+  // for peer influence, so the playground has its own "seating plan".
+  const ZONES = {
+    climb: { name: 'climbing frame', x: 0, y: -0.2, slots: [[0, 0], [0.62, 0]] },
+    swings: { name: 'swings', x: 2.68, y: -0.2, slots: [[0, 0], [0.62, 0]] },
+    ball: { name: 'ball game', x: 0.75, y: 0.56, slots: [[0, 0], [0.62, 0], [1.24, 0], [1.86, 0]] },
+    quiet: { name: 'bench under the tree', x: 0, y: 1.18, slots: [[0, 0], [0.62, 0]] },
+    sand: { name: 'sandbox', x: 2.68, y: 1.18, slots: [[0, 0], [0.62, 0]] }
+  };
+  const PLAY = [
+    { quiet: 5, sand: 2, swings: 2 }, { ball: 6, climb: 1 }, { ball: 4, climb: 3 }, { quiet: 3, swings: 3, sand: 2 },
+    { ball: 3, sand: 3, climb: 1 }, { sand: 5, swings: 2 }, { quiet: 4, swings: 2 }, { climb: 5, swings: 3, ball: 1 }
+  ];
+  const SCENE_ANTS = {
+    cafeteria: [['A tray crashes to the floor nearby', 0.35], ['Another class comes in and the noise swells', 0.3], ['Does not like what is on the tray', 0], ['A classmate reaches over and takes some food', 0]],
+    playground: [['Lost a turn in the game', 0], ['A classmate would not give up their spot', 0], ['Was told "you can\'t play"', 0], ['A ball bounces past, close to the face', 0.15]]
+  };
   const fnW = (s, kind) => s.fn === kind ? 1 : s.fn2 === kind ? s.w2 : 0;
   const mKey = (s, kind) => s.fn === kind ? 'm' : 'm2';
 
@@ -266,7 +284,7 @@
         fr: [0.6, 0.3, 0.1, 0, 0, 0], raw: [0, 0, 0, 0, 0, 0],
         h: r.h, h0: r.h, alt: r.alt, alt0: r.alt,
         m: 0.15, m2: 0.1, need: 0.15, lead: r.fn, reqFn: r.fn, base: 0, setting: null, settingMet: false, settingKnown: false,
-        commOut: false, spent: 0, reqAfter: 0, reqMissed: 0, know: 0, acad: 0, chal: 0.3, audience: 0, lastLaugh: -9999, pulse: 0, burst: 0, fatigue: 0, rapport: 0.5, stress: 0,
+        commOut: false, zone: null, spot: null, spent: 0, reqAfter: 0, reqMissed: 0, know: 0, acad: 0, chal: 0.3, audience: 0, lastLaugh: -9999, pulse: 0, burst: 0, fatigue: 0, rapport: 0.5, stress: 0,
         phase: 'calm', lastEsc: -9999, lastPeak: -9999, lastSaid: -9999, lastRec: -9999, incidents: 0, needsDebrief: false,
         lastA: null, lastATime: -9999, behavior: r.beh.on,
         until: { scaffold: 0, choice: 0, hp: 0, calm: 0, ignore: 0, brk: 0, away: 0, item: 0, noAud: 0 },
@@ -317,14 +335,28 @@
     this.history = [];  // class on-task per tick
     this.stats = { praise: 0, reprimand: 0, otr: 0, ledTicks: 0, incidents: 0, lostTicks: 0,
       reinforcedProblem: 0, reinforcedAppropriate: 0, honored: 0, missed: 0, removals: 0, peerReinforced: 0, friction: 0 };
-    this.wireSeats();
+    this.enterScene(true);
     for (const s of this.students) if (s.setting) this.note('obs', s.id, s.name + ' this morning: ' + s.setting.clue + '.', s.setting.good ? 'good' : 'ok',
       s.setting.good ? '' : 'Something happened before school. An early, quiet check-in can take the edge off a hard start.');
   }
 
   Sim.prototype.seatOf = function (id) { return this.seats.indexOf(id); };
-  Sim.prototype.seatPos = function (id) { const k = this.seatOf(id); return { x: k % 4, y: Math.floor(k / 4) }; };
+  Sim.prototype.scene = function () { return this.actKey === 'lunch' ? 'cafeteria' : this.actKey === 'recess' ? 'playground' : 'room'; };
+  Sim.prototype.seatPos = function (id) {
+    const s = this.students[id], sc = this.scene();
+    if (sc === 'playground' && s.spot) return s.spot;
+    const k = this.seatOf(id), p = { x: k % 4, y: Math.floor(k / 4) };
+    if (sc === 'cafeteria') { p.x = 0.15 + p.x * 0.9; p.y = 0.16 + p.y * 0.82; }
+    return p;
+  };
   Sim.prototype.wireSeats = function () {
+    if (this.scene() === 'playground') {
+      for (const s of this.students) {
+        const mates = this.students.filter(o => o !== s && o.zone === s.zone && s.zone);
+        SIDES.forEach((side, q) => { s.nb[side] = mates[q] || null; s.nbRel[side] = mates[q] ? REL[s.id][mates[q].id] : 0; });
+      }
+      return;
+    }
     for (let k = 0; k < 8; k++) {
       const s = this.students[this.seats[k]], c = k % 4, r = Math.floor(k / 4);
       s.nb.L = c > 0 ? this.students[this.seats[k - 1]] : null;
@@ -334,7 +366,67 @@
       for (const side of SIDES) s.nbRel[side] = s.nb[side] ? REL[s.id][s.nb[side].id] : 0;
     }
   };
+  function placeIn(sim, s, zone) {
+    const Z = ZONES[zone], taken = sim.students.filter(o => o !== s && o.zone === zone).map(o => o.slot);
+    const k = Z.slots.findIndex((x, i) => taken.indexOf(i) < 0);
+    if (k < 0) return false;
+    s.zone = zone; s.slot = k; s.spot = { x: Z.x + Z.slots[k][0], y: Z.y + Z.slots[k][1] };
+    return true;
+  }
+  // Called whenever the activity changes: moves the class between classroom, cafeteria
+  // and playground and works out who is beside whom there.
+  Sim.prototype.enterScene = function (silent) {
+    const sc = this.scene();
+    for (const s of this.students) { s.zone = null; s.spot = null; s.slot = -1; }
+    if (sc === 'playground') {
+      const order = this.students.slice().sort((a, b) => a.id - b.id).map(s => [this.rand(), s]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+      for (const s of order) {
+        const w = Object.keys(ZONES).map(z => {
+          const there = this.students.filter(o => o.zone === z);
+          if (there.length >= ZONES[z].slots.length) return 0;
+          let v = (PLAY[s.id][z] || 0.3);
+          there.forEach(o => { v *= REL[s.id][o.id] > 0 ? 2.5 : REL[s.id][o.id] < 0 ? 0.4 : 1; });
+          return v;
+        });
+        let u = this.rand() * w.reduce((a, b) => a + b, 0), k = 0;
+        while (k < w.length - 1 && (u -= w[k]) > 0) k++;
+        placeIn(this, s, Object.keys(ZONES)[k]);
+      }
+    }
+    this.wireSeats();
+    if (sc !== this.lastScene) {
+      const T = this.teacher; T.x = T.tx = 1.5; T.y = T.ty = -0.95; T.withId = null;
+      if (!silent && sc === 'cafeteria') this.note('event', null, 'The class walks to the cafeteria.', 'ok', 'Loud, crowded and loosely structured: the hardest room in the building for students who are sensitive to noise. The quiet table on the right is your calm space here. Seating is the same as in class, so friction between neighbours comes along.');
+      if (!silent && sc === 'playground') this.note('event', null, 'The class goes out to the playground.', 'ok', 'Students choose where to play. Watch who ends up together and who is alone. Drag a student onto another play area to redirect them. Recess restores energy, and it is where peer trouble often starts.');
+      if (!silent && sc === 'room' && this.lastScene) this.note('event', null, 'The class is back in the classroom.', 'ok');
+    }
+    this.lastScene = sc;
+  };
+  Sim.prototype.moveToZone = function (id, zone) {
+    const s = this.students[id], T = this.teacher;
+    if (this.scene() !== 'playground' || !ZONES[zone] || !s) return { ok: false, msg: 'That only works on the playground.' };
+    if (this.t < T.busyUntil) return { ok: false, msg: 'You are still busy (' + T.doing + ').' };
+    if (s.inCalm || this.t < s.until.away) return { ok: false, msg: s.name + ' is not on the playground.' };
+    if (s.zone === zone) return { ok: false, msg: s.name + ' is already there.' };
+    const from = s.zone, slot = s.slot, spot = s.spot, hot = s.phase === 'accel' || s.phase === 'peak';
+    s.zone = null;
+    if (!placeIn(this, s, zone)) { s.zone = from; s.slot = slot; s.spot = spot; return { ok: false, msg: 'The ' + ZONES[zone].name + ' is full.' }; }
+    this.wireSeats();
+    T.busyUntil = this.t + 5; T.doing = 'Redirecting ' + s.name; T.tx = s.spot.x + 0.45; T.ty = s.spot.y + 0.1; T.withId = id;
+    const foe = SIDES.some(k => s.nbRel[k] < 0), friend = SIDES.some(k => s.nbRel[k] > 0), alone = !SIDES.some(k => s.nb[k]);
+    if (hot) s.pulse += 0.15;
+    const tone = hot || foe ? 'warn' : 'good';
+    this.note('action', id, 'Redirected ' + s.name + ' to the ' + ZONES[zone].name + '.', tone,
+      hot ? 'Moving a student who is already escalating is a demand. Give space first.'
+        : foe ? s.name + ' is now beside a classmate they clash with.'
+        : friend ? s.name + ' is now playing beside a friend.'
+        : alone ? s.name + ' now has that area alone. That suits some students and leaves others out.'
+        : 'Steering who plays where is the playground version of a seating plan.');
+    this.abc.push({ t: this.t, sid: id, a: this.t - s.lastATime < 120 ? s.lastA : 'No clear trigger seen', b: s.behavior, c: 'Redirected to the ' + ZONES[zone].name, taught: 'none' });
+    return { ok: true, tone: tone };
+  };
   Sim.prototype.swapSeats = function (a, b) {
+    if (this.scene() === 'playground') return false;
     const ka = this.seatOf(a), kb = this.seatOf(b);
     this.seats[ka] = b; this.seats[kb] = a; this.wireSeats();
     this.note('action', null, 'Moved ' + this.students[a].name + ' and ' + this.students[b].name + ' to each other\'s seats.', 'ok',
@@ -1066,7 +1158,7 @@
     const withPara = this.para.id === s.id;
     if (withPara) prox = Math.max(prox, 0.7);
     prox = Math.max(prox, mod.prox);
-    const noise = this.noise * (s.inCalm ? 0.3 : 1) * (hp ? 0.3 : 1) * mod.noise;
+    const noise = this.noise * (s.inCalm ? 0.3 : 1) * (hp ? 0.3 : 1) * mod.noise * (s.zone === 'quiet' ? 0.45 : s.zone === 'ball' ? 1.2 : 1);
     const chal = 2 * (act.difficulty - tr.skill) + 0.2 - (t < U.scaffold ? 0.5 : 0) - (withPara ? 0.25 : 0) + mod.gap;
     const gap = clamp(chal, 0, 1);
     s.chal = chal;
@@ -1075,11 +1167,12 @@
 
     // Desk neighbours: who is disruptive, who is working, and who this student is close to
     // or in friction with.
-    let nbBad = 0, nbGood = 0, nbHelp = 0, relStress = 0, relCalm = 0;
+    let nbBad = 0, nbGood = 0, nbHelp = 0, relStress = 0, relCalm = 0, mates = 0;
     for (const side of SIDES) {
       const o = s.nb[side];
       if (!o || o.inCalm || t < o.until.away || s.inCalm) continue;
       const hotO = o.phase === 'accel' || o.phase === 'peak';
+      mates++;
       if (hotO || problemLevel(o) > 0.55) nbBad++; else if (o.fr[ENG] > 0.5) nbGood++;
       if (o.has.helper && o.fr[ENG] > 0.4 && s.nbRel[side] >= 0) nbHelp++;
       if (s.nbRel[side] > 0) { if (hotO) relStress += 0.08; else if (problemLevel(o) < 0.25) relCalm += 0.08; }
@@ -1089,7 +1182,7 @@
     // Motivating operations: how much the student currently wants what each function of
     // the behavior gets. The stronger pull at this moment leads.
     const drive = (fn, m) => {
-      if (fn === 'attention') return prox > 0.35 ? -0.006 * prox : 0.0028;
+      if (fn === 'attention') return prox > 0.35 ? -0.006 * prox : s.zone ? (mates ? -0.003 : 0.0015 + 0.003 * tr.social) : 0.0028;   // playing with others is attention; being left out is not
       if (fn === 'escape') return (onBreak || s.inCalm) ? -0.02 : (0.006 * act.demand * mod.demand * (0.25 + gap) * (1 - 0.3 * L.persist) - 0.003 * (1 - act.demand * mod.demand)) * (t < U.choice ? 0.5 : 1) * (1 - 0.5 * mod.choice);
       if (fn === 'tangible') return hasItem ? -0.03 : mod.item > 0 ? -0.03 * mod.item : (s.firstThen ? 0 : 0.0022);
       if (s.def.seek) return (hp ? -0.004 : 0.003 * act.still - 0.01 * (1 - act.still)) - 0.008 * mod.sensory;
@@ -1333,17 +1426,21 @@
     if (t > 20 && act !== ACTIVITIES.move && this.erand() < 1 / 260) {
       const s = this.students[Math.floor(this.erand() * 8)];
       if (!excused(this, s) && (s.phase === 'calm' || s.phase === 'trigger') && t - s.lastATime > 90) {
-        const second = this.erand() < 0.3;
-        const list = second ? s.def.ants2 : s.def.ants, text = list[Math.floor(this.erand() * list.length)];
-        if ((second ? s.fn2 : s.fn) === 'sensory' && !s.def.seek) this.spike += 0.3;
-        this.trigger(s, text, 0.22 + 0.15 * this.erand(), second);
+        const second = this.erand() < 0.3, sc = this.scene();
+        const list = second ? s.def.ants2 : s.def.ants; let text = list[Math.floor(this.erand() * list.length)];
+        if (sc !== 'room') {                           // the cafeteria and playground have their own triggers
+          const a = SCENE_ANTS[sc][Math.floor(this.erand() * 4)]; text = a[0];
+          if (sc === 'playground' && !s.zone) text = null;
+          else { this.spike += a[1]; if (a[1] && s.tr.sens > 0.5) s.pulse += 0.12; }
+        } else if ((second ? s.fn2 : s.fn) === 'sensory' && !s.def.seek) this.spike += 0.3;
+        if (text) this.trigger(s, text, 0.22 + 0.15 * this.erand(), second);
       }
     }
     // Friction between particular students, when they sit together.
     const e1 = this.erand(), e2 = this.erand();
     if (t > 20 && e1 < act.peer / 450) {
       const r = FRICTION[Math.floor(e2 * FRICTION.length)], a = this.students[r.a === r.victim ? r.b : r.a], v = this.students[r.victim];
-      const adjacent = SIDES.some(k => v.nb[k] === a);
+      const adjacent = SIDES.some(k => v.nb[k] === a) && !v.inCalm && !a.inCalm;
       if (adjacent && !excused(this, a) && !excused(this, v) && a.peerOut * v.peerOut > 0.3 && (v.phase === 'calm' || v.phase === 'trigger') && t - v.lastATime > 60 && (problemLevel(a) > 0.2 || e2 * 3 % 1 < 0.4)) {
         this.stats.friction++;
         this.trigger(v, r.text, 0.24, false, 'These two set each other off when they sit together. Changing the seating removes the antecedent.');
@@ -1378,6 +1475,7 @@
   Sim.prototype.changeActivity = function (key, label) {
     const F = this.flags, t = this.t, was = this.actKey;
     this.actKey = key; this.label = label || ACTIVITIES[key].name;
+    this.enterScene();
     if (was === 'lunch') for (const s of this.students) if (s.setting && s.setting.key === 'hungry' && s.base > 0) { s.base = 0; s.fatigue = Math.max(0, s.fatigue - 0.2); }
     if (key === 'trans') {
       const pre = t < F.precorrect ? 0.45 : 0, warn = t < F.warning;   // precorrection is spoken, the warning uses the visual schedule
@@ -1423,7 +1521,7 @@
     };
   };
 
-  const api = { Sim, N, CELLS, ROSTER, ACTIONS, CLASS_ACTIONS, ACTIVITIES, SCHEDULE, SESSION_LEN, DAY_START, clock, FUNCTIONS, STATE_NAMES, LEARN, LEARN_KEYS, ROUTE_LABEL, level, LEARN_SPEED, REL, RELATIONS, SETTING, fnW, LEVERS, LEVER_GROUPS, EXAMPLES, CONDITIONS, POLICIES, METRICS, runTest, summarise,
+  const api = { Sim, N, CELLS, ROSTER, ACTIONS, CLASS_ACTIONS, ACTIVITIES, SCHEDULE, SESSION_LEN, DAY_START, clock, FUNCTIONS, STATE_NAMES, LEARN, LEARN_KEYS, ROUTE_LABEL, level, LEARN_SPEED, ZONES, REL, RELATIONS, SETTING, fnW, LEVERS, LEVER_GROUPS, EXAMPLES, CONDITIONS, POLICIES, METRICS, runTest, summarise,
     S: { REG, ENG, OFF, AGI, ACT, REC }, problemLevel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ClassroomModel = api;
 })(typeof window !== 'undefined' ? window : globalThis);

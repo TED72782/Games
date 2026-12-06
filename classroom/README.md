@@ -116,6 +116,15 @@ after a full outburst a student is "spent" for roughly an hour, which keeps cris
 daily rather than minute-by-minute frequency. Antecedent events, peer provocations and
 lost communication tools arrive at daily rates (a few per student per day).
 
+**Cafeteria and playground.** Lunch is drawn and modelled in the cafeteria: two tables in
+the usual seating order, loud, with its own triggers (a dropped tray, another class
+arriving) and a quiet table in place of the calm space. Recess is on the playground with
+five areas: climbing frame, swings, ball game, sandbox and a bench under a tree. Students
+choose an area by preference, drawn toward friends and away from classmates they clash
+with. Students sharing an area are each other's neighbours for peer influence, playing
+with others meets the need for attention, and a sociable student left alone builds it
+up. The trainee can drag a student to another area.
+
 ### What makes the students more like real ones
 
 - **Two functions each.** Every student has a main function and a second, weaker one,

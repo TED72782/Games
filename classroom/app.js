@@ -24,7 +24,7 @@
 
   function readColors() {
     const cs = getComputedStyle(document.documentElement);
-    ['--bg', '--surface', '--ink', '--muted', '--line', '--accent', '--accent-ink', '--floor', '--floor2', '--outline', '--desk', '--good', '--warn']
+    ['--bg', '--surface', '--ink', '--muted', '--line', '--accent', '--accent-ink', '--floor', '--floor2', '--outline', '--desk', '--good', '--warn', '--grass', '--grass2', '--court', '--sand', '--wood', '--leaf', '--cafe', '--cafe2', '--table']
       .concat(STATE_VARS).forEach(v => { colors[v] = cs.getPropertyValue(v).trim(); });
   }
   const fmt = t => M.clock(t);
@@ -129,18 +129,64 @@
     c.restore();
   }
 
+  const zonePx = z => { const Z = M.ZONES[z]; return { x: SX + (Z.x + Z.slots[Z.slots.length - 1][0] / 2) * DX, y: SY + Z.y * DY, w: Z.slots.length * 107 + 30 }; };
+  function zoneAt(x, y) { for (const z in M.ZONES) { const p = zonePx(z); if (Math.abs(x - p.x) < p.w / 2 && y > p.y - 85 && y < p.y + 75) return z; } return null; }
+  function drawPlayground(c, col, ol) {
+    c.fillStyle = col['--grass']; c.fillRect(0, 0, W, H);
+    c.fillStyle = col['--grass2'];
+    for (let i = 0; i < 40; i++) { const x = (i * 197) % W, y = 70 + (i * 131) % (H - 80); rr(c, x, y, 46, 14, 7); c.fill(); }
+    c.lineWidth = 3; c.strokeStyle = ol; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const P = {}; for (const z in M.ZONES) P[z] = zonePx(z);
+    // ball court with painted lines
+    { const p = P.ball; c.fillStyle = col['--court']; rr(c, p.x - p.w / 2, p.y - 64, p.w, 138, 14); c.fill(); c.stroke();
+      c.save(); c.strokeStyle = col['--surface']; c.lineWidth = 3; c.beginPath(); c.moveTo(p.x, p.y - 60); c.lineTo(p.x, p.y + 70); c.stroke(); dot(c, p.x, p.y + 5, 34); c.stroke(); c.restore();
+      c.fillStyle = col['--s-agi']; dot(c, p.x + 4, p.y + 52, 11); c.fill(); c.stroke(); }
+    // sandbox
+    { const p = P.sand; c.fillStyle = col['--wood']; rr(c, p.x - p.w / 2, p.y - 54, p.w, 124, 16); c.fill(); c.stroke();
+      c.fillStyle = col['--sand']; rr(c, p.x - p.w / 2 + 9, p.y - 45, p.w - 18, 106, 10); c.fill(); c.stroke();
+      c.fillStyle = col['--s-act']; rr(c, p.x - 9, p.y + 34, 18, 18, 4); c.fill(); c.stroke(); }
+    // climbing frame
+    { const p = P.climb, x0 = p.x - p.w / 2 + 8, x1 = p.x + p.w / 2 - 8; c.save(); c.lineWidth = 7; c.strokeStyle = col['--s-rec']; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x0, p.y + 44); c.lineTo(x0, p.y - 84); c.lineTo(x1, p.y - 84); c.lineTo(x1, p.y + 44); c.stroke();
+      c.lineWidth = 4; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(x0 + (x1 - x0) * i / 6, p.y - 84); c.lineTo(x0 + (x1 - x0) * i / 6, p.y - 60); c.stroke(); }
+      for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(x0, p.y - 50 + i * 24); c.lineTo(x0 + 16, p.y - 50 + i * 24); c.stroke(); c.beginPath(); c.moveTo(x1, p.y - 50 + i * 24); c.lineTo(x1 - 16, p.y - 50 + i * 24); c.stroke(); }
+      c.restore(); }
+    // swings
+    { const p = P.swings, x0 = p.x - p.w / 2 + 6, x1 = p.x + p.w / 2 - 6; c.save(); c.lineWidth = 7; c.strokeStyle = col['--s-agi']; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x0 - 6, p.y + 44); c.lineTo(x0 + 8, p.y - 86); c.lineTo(x1 - 8, p.y - 86); c.lineTo(x1 + 6, p.y + 44); c.stroke();
+      c.lineWidth = 2.5; c.strokeStyle = ol;
+      [0.3, 0.7].forEach(f => { const x = x0 + (x1 - x0) * f; c.beginPath(); c.moveTo(x - 12, p.y - 86); c.lineTo(x - 12, p.y + 30); c.moveTo(x + 12, p.y - 86); c.lineTo(x + 12, p.y + 30); c.stroke(); c.fillStyle = col['--wood']; rr(c, x - 17, p.y + 28, 34, 8, 3); c.fill(); c.stroke(); });
+      c.restore(); }
+    // tree and bench
+    { const p = P.quiet; c.fillStyle = col['--wood']; rr(c, p.x - p.w / 2 - 4, p.y - 40, 20, 70, 6); c.fill(); c.stroke();
+      c.fillStyle = col['--leaf']; dot(c, p.x - p.w / 2 + 8, p.y - 66, 40); c.fill(); c.stroke(); dot(c, p.x - p.w / 2 + 50, p.y - 78, 30); c.fill(); c.stroke();
+      c.fillStyle = col['--wood']; rr(c, p.x - p.w / 2 + 30, p.y + 22, p.w - 40, 12, 5); c.fill(); c.stroke(); }
+    c.font = '700 12px "Atkinson Hyperlegible", sans-serif'; c.fillStyle = col['--ink'];
+    for (const z in P) { const n = M.ZONES[z].name; c.fillText(n.charAt(0).toUpperCase() + n.slice(1), P[z].x, P[z].y + (z === 'ball' ? 86 : M.ZONES[z].y < 0 ? -98 : 90)); }
+    c.fillStyle = col['--surface']; c.fillRect(0, 0, W, 52); c.fillStyle = ol; c.fillRect(0, 50, W, 4);
+  }
   function drawRoom(now) {
     const c = ctx, col = colors, ol = col['--outline'];
     c.clearRect(0, 0, W, H); c.lineJoin = 'round';
-    c.fillStyle = col['--floor']; c.fillRect(0, 0, W, H);
-    c.fillStyle = col['--floor2'];
-    for (let y = 0; y * 44 < H; y++) for (let x = (y % 2); x * 44 < W; x += 2) c.fillRect(x * 44, 52 + y * 44, 44, 44);
+    const scene = sim.scene();
+    if (scene === 'playground') drawPlayground(c, col, ol);
+    else {
+      const cafe = scene === 'cafeteria', sz = cafe ? 66 : 44;
+      c.fillStyle = col[cafe ? '--cafe' : '--floor']; c.fillRect(0, 0, W, H);
+      c.fillStyle = col[cafe ? '--cafe2' : '--floor2'];
+      for (let y = 0; y * sz < H; y++) for (let x = (y % 2); x * sz < W; x += 2) c.fillRect(x * sz, 52 + y * sz, sz, sz);
+      if (cafe) {                                      // serving counter along the back wall
+        c.lineWidth = 3; c.strokeStyle = ol; c.fillStyle = col['--line']; rr(c, 90, 62, 600, 34, 8); c.fill(); c.stroke();
+        c.fillStyle = col['--desk']; rr(c, 90, 58, 600, 24, 8); c.fill(); c.stroke();
+        for (let i = 0; i < 5; i++) { c.fillStyle = [col['--s-off'], col['--s-eng'], col['--s-agi'], col['--s-rec'], col['--s-reg']][i]; rr(c, 130 + i * 112, 62, 70, 14, 5); c.fill(); c.stroke(); }
+      }
+    }
     // back wall, whiteboard, door, timer
     c.fillStyle = col['--surface']; c.fillRect(0, 0, W, 52); c.fillStyle = ol; c.fillRect(0, 50, W, 4);
     c.lineWidth = 3; c.strokeStyle = ol; c.fillStyle = col['--desk']; rr(c, 170, 9, 440, 34, 7); c.fill(); c.stroke();
     c.fillStyle = col['--ink']; c.font = '700 15px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(sim.t < sim.flags.moveUntil ? sim.activity().name : sim.label, 390, 27);
-    c.fillStyle = col['--s-off']; rr(c, 14, 6, 46, 48, 5); c.fill(); c.stroke(); c.fillStyle = ol; dot(c, 50, 32, 3); c.fill();
+    if (scene !== 'playground') { c.fillStyle = col['--s-off']; rr(c, 14, 6, 46, 48, 5); c.fill(); c.stroke(); c.fillStyle = ol; dot(c, 50, 32, 3); c.fill(); }
     const warnOn = sim.t < sim.flags.warning;
     c.fillStyle = warnOn ? col['--accent'] : col['--desk']; rr(c, 628, 9, 118, 34, 17); c.fill(); c.stroke();
     c.fillStyle = warnOn ? col['--accent-ink'] : col['--ink']; c.fillText(Math.max(1, Math.ceil((M.SCHEDULE[sim.segI][2] - sim.t) / 60)) + ' min left', 687, 27);
@@ -149,9 +195,27 @@
     c.save(); c.globalAlpha = 0.22; c.fillStyle = col['--s-rec']; rr(c, 762, 120, 104, 440, 16); c.fill(); c.restore();
     c.setLineDash([8, 6]); c.strokeStyle = col['--s-rec']; rr(c, 762, 120, 104, 440, 16); c.stroke(); c.setLineDash([]);
     c.strokeStyle = ol; c.fillStyle = col['--s-rec']; c.beginPath(); c.ellipse(814, 528, 30, 20, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.fillStyle = col['--ink']; c.font = '700 12px "Atkinson Hyperlegible", sans-serif'; c.fillText('calm space', 814, 136);
+    c.fillStyle = col['--ink']; c.font = '700 12px "Atkinson Hyperlegible", sans-serif'; c.fillText(scene === 'cafeteria' ? 'quiet table' : scene === 'playground' ? 'quiet bench' : 'calm space', 814, 136);
 
-    for (const s of sim.students) drawStudent(s, now);
+    if (scene === 'cafeteria' && !showGrids) {
+      for (let row = 0; row < 2; row++) {
+        const kids = sim.students.filter(s => Math.floor(sim.seatOf(s.id) / 4) === row);
+        kids.forEach(s => drawStudent(s, now));
+        const ty = seatPx(kids[0].id).y;                // long table in front of the row, a tray at each place
+        shadow(c, 386, ty + 62, 300, 8);
+        c.lineWidth = 3; c.strokeStyle = ol; c.fillStyle = col['--line']; rr(c, 86, ty + 32, 600, 22, 8); c.fill(); c.stroke();
+        c.fillStyle = col['--table']; rr(c, 86, ty + 6, 600, 36, 10); c.fill(); c.stroke();
+        kids.forEach(s => {
+          if (s.inCalm || sim.t < s.until.away) return;
+          const x = seatPx(s.id).x, bad = s.phase === 'peak' || s.phase === 'accel';
+          c.save(); c.translate(x, ty + 23); if (bad) c.rotate(0.25);
+          c.lineWidth = 2.5; c.fillStyle = col['--desk']; rr(c, -26, -11, 52, 22, 5); c.fill(); c.stroke();
+          c.fillStyle = col['--s-off']; dot(c, -13, 0, 6); c.fill(); c.stroke(); c.fillStyle = col['--s-eng']; rr(c, 0, -6, 12, 12, 3); c.fill(); c.stroke();
+          c.fillStyle = col['--surface']; rr(c, 15, -7, 8, 14, 2); c.fill(); c.stroke();
+          c.restore();
+        });
+      }
+    } else for (const s of sim.students) drawStudent(s, now);
     drawPops(now);
     drawDrag(now);
 
@@ -456,7 +520,8 @@
     if (showGrids) return drawStudentGrid(s, now);
     const c = ctx, col = colors, id = s.id, seat = seatPx(id), away = sim.t < s.until.away;
     const ph = PHASES[s.phase] || PHASES.calm;
-    if (away || s.inCalm) {                            // empty chair and desk
+    const inRoom = sim.scene() === 'room', lo = inRoom ? 0 : sim.scene() === 'cafeteria' ? -8 : -28;
+    if ((away || s.inCalm) && inRoom) {                 // empty chair and desk
       c.lineWidth = 3; c.strokeStyle = col['--outline']; c.fillStyle = col['--line']; rr(c, seat.x - 30, seat.y - 24, 60, 50, 12); c.fill(); c.stroke();
       c.fillStyle = col['--line']; rr(c, seat.x - 54, seat.y + 34, 108, 20, 7); c.fill(); c.stroke();
       c.fillStyle = col['--desk']; rr(c, seat.x - 54, seat.y + 6, 108, 36, 9); c.fill(); c.stroke();
@@ -464,7 +529,7 @@
     let bx = seat.x, by = seat.y - 14;
     if (!away) {
       if (s.inCalm) { const r = tileRect(id); bx = r.x + r.size / 2; by = r.y + 22; }
-      drawToon(s, bx, by, now, !s.inCalm);
+      drawToon(s, bx, by, now, !s.inCalm && inRoom);
       const badges = [];
       if (s.requesting) badges.push(['asking!', '--accent', true]);
       if (s.commOut) badges.push(['can\'t ask', '--warn', true]);
@@ -484,13 +549,14 @@
     }
     if (id === selected) {
       c.lineWidth = 3; c.strokeStyle = col['--accent']; c.setLineDash([9, 6]); c.lineDashOffset = reduceMotion ? 0 : -now / 60;
-      rr(c, seat.x - 64, seat.y - 80, 128, 146, 16); c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
+      rr(c, seat.x - (inRoom ? 64 : 52), seat.y - 80, inRoom ? 128 : 104, 146 + lo * 0.6, 16); c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
     }
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillStyle = col['--ink']; c.font = '700 15px "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif';
-    c.fillText(s.name, seat.x, seat.y + TILE / 2 + 31);
+    if (!inRoom && (away || s.inCalm)) c.globalAlpha = 0.5;
+    c.fillText(s.name, seat.x, seat.y + TILE / 2 + 31 + lo);
     c.fillStyle = col['--muted']; c.font = '12px "Atkinson Hyperlegible", sans-serif';
-    c.fillText(away ? 'at the office' : s.inCalm ? 'in calm space' : (s.phase === 'calm' && !sim.activity().inst ? (sim.actKey === 'lunch' ? 'At lunch' : sim.actKey === 'recess' ? 'At recess' : 'Calm') : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? ', off-task' : '')), seat.x, seat.y + TILE / 2 + 47);
+    c.fillText(away ? 'at the office' : s.inCalm ? (inRoom ? 'in calm space' : 'at the quiet spot') : (s.phase === 'calm' && !sim.activity().inst ? (sim.actKey === 'lunch' ? 'At lunch' : sim.actKey === 'recess' ? 'At recess' : 'Calm') : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? ', off-task' : '')), seat.x, seat.y + TILE / 2 + 47 + lo); c.globalAlpha = 1;
   }
 
   // Drag a student to the calm space, or back out of it.
@@ -505,6 +571,10 @@
       c.globalAlpha = 1; c.lineWidth = over ? 5 : 3; c.strokeStyle = colors['--s-rec']; rr(c, 762, 120, 104, 440, 16); c.stroke();
       c.fillStyle = colors['--ink']; c.font = '700 13px "Atkinson Hyperlegible", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(over ? 'let go' : 'drop here', 814, 156);
+      if (sim.scene() === 'playground') {
+        const hz = zoneAt(drag.x, drag.y);
+        for (const z in M.ZONES) { if (z === s.zone) continue; const p = zonePx(z); c.lineWidth = z === hz ? 5 : 2.5; c.strokeStyle = colors['--accent']; c.setLineDash([9, 6]); rr(c, p.x - p.w / 2, p.y - 86, p.w, 164, 16); c.stroke(); c.setLineDash([]); }
+      }
     } else {
       const p = seatPx(s.id);
       c.lineWidth = 4; c.strokeStyle = colors['--accent']; c.setLineDash([9, 6]); rr(c, p.x - 64, p.y - 80, 128, 146, 16); c.stroke(); c.setLineDash([]);
@@ -777,9 +847,11 @@
     if (!d.active || e.type === 'pointercancel') return;
     suppressClick = true; setTimeout(() => { suppressClick = false; }, 0);
     const s = sim.students[d.id], over = inCalmZone(d.x, d.y);
-    if (over && !s.inCalm) doAct('calmSpace');
+    const zn = !over && !s.inCalm && sim.scene() === 'playground' ? zoneAt(d.x, d.y) : null;
+    if (zn && zn !== s.zone) { const r = sim.moveToZone(d.id, zn); if (!r.ok) status(r.msg); renderAll(true); }
+    else if (over && !s.inCalm) doAct('calmSpace');
     else if (!over && s.inCalm) { sim.returnFromCalm(d.id); renderAll(true); }
-    else if (!over) status('Drop ' + s.name + ' on the calm space to send them there.');
+    else if (!over) status(sim.scene() === 'playground' ? 'Drop ' + s.name + ' on another play area, or on the quiet bench.' : 'Drop ' + s.name + ' on the calm space to send them there.');
   };
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);
@@ -787,7 +859,7 @@
     if (suppressClick) return;
     const [x, y] = canvasXY(e), s = studentAt(x, y);
     if (s) {
-      if (swapMode && s.id !== selected) { sim.swapSeats(selected, s.id); swapMode = false; $('swapBtn').setAttribute('aria-pressed', 'false'); renderAll(true); return; }
+      if (swapMode && s.id !== selected) { if (sim.swapSeats(selected, s.id) === false) status('On the playground, drag a student to another play area instead.'); swapMode = false; $('swapBtn').setAttribute('aria-pressed', 'false'); renderAll(true); return; }
       select(s.id); renderAll(); return;
     }
     if (!sim.moveTeacher((x - SX) / DX, (y - SY) / DY)) status('You are still busy (' + sim.teacher.doing + ').');
