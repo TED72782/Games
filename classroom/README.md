@@ -92,6 +92,25 @@ Strength moves through three routes:
   build flexibility. A group contingency builds supporting classmates. A paraeducator
   seated beside a student for long stretches builds dependence (Giangreco et al., 1997).
 
+**Learning rate is not a constant.** The size of every change is multiplied by:
+
+- the student's own profile: sensitivity to direct consequences, to peers, and to room
+  conditions; how readily helpful versus unhelpful behaviors take hold; and retention
+  (established behaviors fade more slowly for some students). Profiles vary a little from
+  one class to the next;
+- the state of the student's automaton at that moment. *Receptivity* (for building
+  helpful behaviors or shedding unhelpful ones) rises with the share of engaged and
+  regulated cells and with how consolidated the engaged cells are, and is near zero at
+  peak. *Vulnerability* (for unhelpful behaviors taking hold) rises with agitated,
+  acting-out and off-task cells;
+- for vicarious learning, the cells on the observer's desk edge facing the classmate:
+  off-task and agitated edge cells take in disruption, engaged ones take in good examples;
+- how much the student wants the reinforcer when it arrives, rapport with the teacher,
+  and fatigue.
+
+The student card shows receptivity and vulnerability live, and the coach says when a
+well-chosen move came at a moment when little of it would stick.
+
 Established behaviors feed back into the rules (for example, self-calming raises the
 rate at which agitated cells settle) and change the animation: slow breathing, helping a
 neighbour, crossed arms turned away from the teacher, waiting with a question mark,

@@ -37,6 +37,7 @@
   // from the trainee unless they turn on "Show functions".
   const ROSTER = [
     { name: 'Maya', age: 9, elig: 'Autism',
+      lr: { direct: 0.9, social: 0.8, env: 1.4, pos: 1.0, neg: 1.0, retain: 1.3 },
       strengths: 'Strong visual learner. Knows every line of the city rail map.',
       supports: 'Noise-reducing headphones, visual schedule, warning before changes.',
       fn: 'sensory', seek: false, h: 0.6, alt: 0.25,
@@ -44,6 +45,7 @@
       beh: { on: 'working steadily', off: 'staring at the ceiling lights', agi: 'covering ears, humming', acc: 'rocking hard, pushing materials away', peak: 'screaming, dropped to the floor', rec: 'quiet, curled in the chair', req: 'pointing to the headphones' },
       ants: ['A chair scrapes loudly across the floor', 'Hallway noise as another class passes', 'The projector fan starts to whine'] },
     { name: 'Deshawn', age: 10, elig: 'Emotional disturbance',
+      lr: { direct: 1.2, social: 1.0, env: 0.9, pos: 0.9, neg: 1.3, retain: 1.0 },
       strengths: 'Quick with mental math. Classmates follow his lead.',
       supports: 'Break card, shortened writing tasks, daily check-in.',
       fn: 'escape', h: 0.7, alt: 0.2,
@@ -51,6 +53,7 @@
       beh: { on: 'working, pencil moving', off: 'head down on the desk', agi: 'muttering "this is stupid", pressing hard on the pencil', acc: 'arguing, refusing loudly', peak: 'threw the worksheet, kicking the desk', rec: 'slumped, not talking', req: 'holding up the break card' },
       ants: ['Reaches the written-response part of the task', 'Told to redo a messy answer', 'Gets a problem wrong in front of a peer'] },
     { name: 'Lucas', age: 9, elig: 'Other health impairment (ADHD)',
+      lr: { direct: 1.3, social: 1.2, env: 0.9, pos: 1.1, neg: 1.1, retain: 0.7 },
       strengths: 'Vivid storyteller. Curious about everything.',
       supports: 'Seat near instruction, frequent feedback, movement jobs.',
       fn: 'attention', h: 0.6, alt: 0.3,
@@ -58,6 +61,7 @@
       beh: { on: 'working, a bit wiggly', off: 'turned around, chatting', agi: 'calling out, half out of the seat', acc: 'louder jokes aimed at the teacher', peak: 'running around the room, shouting', rec: 'back in the seat, subdued', req: 'hand raised, waving' },
       ants: ['Teacher has been helping another student for a while', 'Teacher praises a classmate', 'Hand was up and nobody came'] },
     { name: 'Aaliyah', age: 10, elig: 'Specific learning disability (reading)',
+      lr: { direct: 1.0, social: 0.9, env: 1.2, pos: 1.1, neg: 1.2, retain: 1.1 },
       strengths: 'Persistent. Detailed, expressive artist.',
       supports: 'Text read aloud, reduced reading load, extra time.',
       fn: 'escape', h: 0.5, alt: 0.35,
@@ -65,6 +69,7 @@
       beh: { on: 'working slowly and carefully', off: 'doodling in the margin', agi: 'erasing hard, sighing, asking for the bathroom', acc: 'pushes the book away: "I can\'t"', peak: 'crying, ripped the page', rec: 'wiping eyes, looking down', req: 'quietly asking for help' },
       ants: ['Hits a dense paragraph of text', 'Asked to read a sentence aloud', 'Sees the neighbour is two pages ahead'] },
     { name: 'Mateo', age: 8, elig: 'Intellectual disability',
+      lr: { direct: 0.8, social: 1.3, env: 1.0, pos: 1.0, neg: 1.0, retain: 1.2 },
       strengths: 'Warm and helpful. Remembers everyone\'s birthday.',
       supports: 'Picture cues, hands-on materials, peer buddy.',
       fn: 'attention', h: 0.55, alt: 0.25,
@@ -72,6 +77,7 @@
       beh: { on: 'working with the counters', off: 'watching classmates', agi: 'loud vocalising, reaching toward neighbours', acc: 'out of the seat, pulling a peer\'s arm', peak: 'yelling, sweeping things off the desk', rec: 'sitting quietly, watching the teacher', req: 'tapping the "talk to me" card' },
       ants: ['Classmates are laughing together without him', 'Teacher walks past without stopping', 'Finishes a step and nobody notices'] },
     { name: 'Priya', age: 9, elig: 'Autism',
+      lr: { direct: 1.1, social: 0.8, env: 1.3, pos: 1.0, neg: 1.0, retain: 1.4 },
       strengths: 'Remarkable memory. Expert on animals.',
       supports: 'First-then board, picture exchange cards, visual timer.',
       fn: 'tangible', h: 0.65, alt: 0.25, item: 'animal figurines',
@@ -79,6 +85,7 @@
       beh: { on: 'working through the page', off: 'lining up erasers', agi: 'repeating "animals, animals", whining', acc: 'reaching for the shelf, crying', peak: 'on the floor, screaming and kicking', rec: 'quiet, holding her sleeve', req: 'handing over the "I want" picture card' },
       ants: ['Notices the animal figurines on the shelf', 'A classmate walks by holding a toy', 'The timer for her earned time ended'] },
     { name: 'Jordan', age: 10, elig: 'Emotional disturbance (anxiety)',
+      lr: { direct: 0.9, social: 0.9, env: 1.1, pos: 0.9, neg: 1.3, retain: 1.1 },
       strengths: 'Thoughtful writer. Notices how others feel.',
       supports: 'Private feedback, "I need a minute" card, no cold-calling.',
       fn: 'escape', h: 0.55, alt: 0.2,
@@ -86,6 +93,7 @@
       beh: { on: 'writing quietly', off: 'hood up, staring at the desk', agi: 'picking at a sleeve, breathing fast', acc: 'whispering "I can\'t do this", chair pushed back', peak: 'in tears, heading for the door', rec: 'hood up, very still', req: 'sliding the "I need a minute" card forward' },
       ants: ['Expects to be called on next', 'Partner asks to see the unfinished work', 'Sees a low mark on a returned paper'] },
     { name: 'Sam', age: 8, elig: 'Other health impairment and speech-language impairment',
+      lr: { direct: 1.1, social: 1.1, env: 1.0, pos: 1.2, neg: 0.9, retain: 0.9 },
       strengths: 'Builds anything. Kind to younger students.',
       supports: 'Wobble cushion, movement breaks, communication board.',
       fn: 'sensory', seek: true, h: 0.5, alt: 0.3,
@@ -137,6 +145,14 @@
     depend: { label: 'Waits for an adult before starting', good: false }
   };
   const LEARN_KEYS = Object.keys(LEARN);
+  // How fast a behavior changes is not a constant. It is the product of
+  //   - the student's own learning profile (s.lr): sensitivity to direct consequences, to
+  //     watching peers, to room conditions; how readily helpful vs unhelpful behaviors
+  //     take hold; and how well established behaviors are retained;
+  //   - the state of the student's automaton at that moment (s.recept, s.vuln), computed
+  //     from the cell mix and how consolidated the engaged cells are;
+  //   - rapport with the teacher and fatigue.
+  const ROUTE_LABEL = { direct: 'what the teacher does', social: 'watching classmates', env: 'the conditions in the room' };
   function level(s, k) { return k === 'ask' ? s.alt : k === 'actout' ? s.h : s.L[k]; }
 
   function rng32(seed) {
@@ -177,10 +193,13 @@
           defy: 0.1 + 0.2 * r.tr.react, depend: 0.12 },
         has: {}, why: {}, start: {}, gained: [], lost: [],
         selfCalmUntil: 0, lastSelf: -9999, helpingUntil: 0, helpingDir: 0, waiting: false, copyOf: null,
-        transStart: -9999, transBad: false, gap: 0, prox: 0, lastSettle: -9999
+        transStart: -9999, transBad: false, gap: 0, prox: 0, lastSettle: -9999,
+        lr: {}, coh: 0.5, recept: 1, vuln: 1
       };
+      // Individual learning profile, with some variation from one class to the next.
+      for (const k in r.lr) s.lr[k] = r.lr[k] * (0.85 + 0.3 * this.rand());
       const carry = opts.carry && opts.carry[i];
-      if (carry) { s.h = carry.h; s.alt = carry.alt; Object.assign(s.L, carry.L); s.h0 = s.h; s.alt0 = s.alt; }
+      if (carry) { s.h = carry.h; s.alt = carry.alt; Object.assign(s.L, carry.L); if (carry.lr) Object.assign(s.lr, carry.lr); s.h0 = s.h; s.alt0 = s.alt; }
       LEARN_KEYS.forEach(k => { s.start[k] = level(s, k); s.has[k] = level(s, k) >= 0.5; });
       for (let k = 0; k < CELLS; k++) s.cells[k] = this.rand() < 0.55 ? ENG : (this.rand() < 0.75 ? REG : OFF);
       return s;
@@ -226,7 +245,18 @@
     if (this.log.length > 400) this.log.shift();
   };
 
-  Sim.prototype.learn = function (s, k, d, why) {
+  // Multiplier on a nominal change d for behavior k arriving by a given route.
+  Sim.prototype.learnRate = function (s, k, d, route) {
+    const good = LEARN[k].good, constructive = good === (d > 0);
+    let r = s.lr[route] || 1;
+    r *= constructive ? s.lr.pos * s.recept : s.lr.neg * s.vuln;   // automaton state gates what can be learned now
+    if (route === 'direct') r *= 0.6 + 0.8 * s.rapport;            // students learn more from a teacher they trust
+    if (constructive) r *= 1 - 0.3 * s.fatigue;
+    if (d < 0 && s.has[k]) r /= s.lr.retain;                       // established behaviors resist fading
+    return r;
+  };
+  Sim.prototype.learn = function (s, k, d, why, route) {
+    d *= this.learnRate(s, k, d, route || (k === 'copy' ? 'social' : 'env'));
     if (k === 'ask') s.alt = clamp(s.alt + d, 0, 1);
     else if (k === 'actout') s.h = clamp(s.h + d, 0.05, 1);
     else s.L[k] = clamp(s.L[k] + d, 0, 1);
@@ -237,9 +267,20 @@
     if (s.inCalm) return;
     for (const side of ['L', 'R', 'U', 'D']) {
       const o = s.nb[side];
-      if (o && !o.inCalm && this.t >= o.until.away) this.learn(o, k, d * o.tr.social, why);
+      if (!o || o.inCalm || this.t < o.until.away) continue;
+      // What the observer's cells on the edge facing this student are doing decides how
+      // much they take in: off-task and agitated edge cells are watching the disruption,
+      // engaged and regulated ones notice good things happening next door.
+      const e = edgeMix(o, side === 'L' ? 'R' : side === 'R' ? 'L' : side === 'U' ? 'D' : 'U');
+      const watching = LEARN[k].good ? 0.5 + 1.0 * (e[ENG] + e[REG]) : 0.5 + 1.5 * (e[OFF] + e[AGI]);
+      this.learn(o, k, d * o.tr.social * watching, why, 'social');
     }
   };
+  function edgeMix(s, side) {
+    const m = [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < N; i++) m[s.cells[side === 'L' ? i * N : side === 'R' ? i * N + N - 1 : side === 'U' ? i : (N - 1) * N + i]] += 1 / N;
+    return m;
+  }
   Sim.prototype.checkLearning = function (s) {
     for (const k of LEARN_KEYS) {
       const v = level(s, k), def = LEARN[k];
@@ -255,7 +296,7 @@
     }
   };
   Sim.prototype.exportLearning = function () {
-    return this.students.map(s => ({ h: s.h, alt: s.alt, L: Object.assign({}, s.L) }));
+    return this.students.map(s => ({ h: s.h, alt: s.alt, L: Object.assign({}, s.L), lr: Object.assign({}, s.lr) }));
   };
 
   function convert(sim, s, from, to, frac) {
@@ -285,9 +326,11 @@
     if (s.fn !== kind) return 'none';
     const wasRequest = s.requesting > 0;
     const prob = problemLevel(s);
+    const worth = 0.4 + 1.2 * s.m;                // a reinforcer teaches more when it is wanted more
+    const up = k => g * worth * this.learnRate(s, k, 1, 'direct'), down = k => g * worth * this.learnRate(s, k, -1, 'direct');
     s.m = clamp(s.m - 0.8 * g, 0, 1);            // satiation: the behavior stops for now either way
     if (wasRequest) {
-      s.alt = clamp(s.alt + 0.12 * g, 0, 1); s.h = clamp(s.h - 0.04 * g, 0.05, 1);
+      s.alt = clamp(s.alt + 0.12 * up('ask'), 0, 1); s.h = clamp(s.h - 0.04 * down('actout'), 0.05, 1);
       s.requesting = 0; this.stats.honored++; this.stats.reinforcedAppropriate++;
       s.why.ask = 'Asked appropriately and it worked.'; s.why.actout = 'Asking now works better than acting out.';
       this.vicarious(s, 'ask', 0.03, 'Watched ' + s.name + ' ask appropriately and get a response.');
@@ -295,12 +338,12 @@
     }
     if (prob > 0.3 && s.phase !== 'peak') {
       const soft = calming && (s.phase === 'agitation' || s.phase === 'trigger');
-      s.h = clamp(s.h + (soft ? 0.02 : 0.07) * g, 0.05, 1);
+      s.h = clamp(s.h + (soft ? 0.02 : 0.07) * up('actout'), 0.05, 1);
       if (!soft) { this.stats.reinforcedProblem++; s.why.actout = 'Problem behavior got them what it works for.'; this.vicarious(s, 'copy', 0.05, 'Watched ' + s.name + '\'s problem behavior pay off.'); }
       return soft ? 'soft' : 'problem';
     }
     if (prob <= 0.3) {
-      s.alt = clamp(s.alt + 0.03 * g, 0, 1); s.h = clamp(s.h - 0.015 * g, 0.05, 1);
+      s.alt = clamp(s.alt + 0.03 * up('ask'), 0, 1); s.h = clamp(s.h - 0.015 * down('actout'), 0.05, 1);
       this.stats.reinforcedAppropriate++;
       return 'appropriate';
     }
@@ -439,7 +482,7 @@
     }
     if (taught === 'problem' && tone !== 'warn') { tone = 'warn'; }
     // What this response teaches beyond the moment.
-    const Lr = (k, d, why) => this.learn(s, k, d, why);
+    const Lr = (k, d, why) => this.learn(s, k, d, why, 'direct');
     if (kind === 'praise' && tone === 'good') {
       Lr('persist', 0.04, 'Praised while working.'); Lr('defy', -0.03);
       this.vicarious(s, 'persist', 0.02, 'Watched ' + s.name + ' get praised for working.');
@@ -458,6 +501,8 @@
       Lr('avoid', 0.06, 'Removed from the lesson.'); Lr('defy', 0.05, 'Removed from the room.');
       this.vicarious(s, 'copy', 0.03, 'Watched ' + s.name + ' leave the lesson after acting out.');
     } else if (kind === 'debrief' && tone === 'good') { Lr('selfcalm', 0.08, 'Talked through an incident afterwards.'); Lr('defy', -0.04); }
+    if (tone === 'good' && s.recept < 0.5 && ['praise', 'help', 'choice', 'debrief', 'firstThen'].indexOf(kind) >= 0)
+      coach += ' Little of it will stick yet, though: ' + s.name + ' is not settled enough to take much in. Skills are learned fastest when a student is calm and engaged.';
     this.note('action', id, A.label + ' → ' + s.name + ' (' + behaviorNow + ').', tone, coach);
     this.abc.push({ t: this.t, sid: id, a: this.t - s.lastATime < 120 ? s.lastA : 'No clear trigger seen', b: behaviorNow, c: A.label, taught: taught });
     return { ok: true, tone: tone, coach: coach, taught: taught };
@@ -659,8 +704,19 @@
     if (t < s.until.away) { s.phase = 'away'; s.behavior = 'at the office'; return 0; }
     const tmp = s.cells; s.cells = s.next; s.next = tmp;
     const cnt = [0, 0, 0, 0, 0, 0];
-    for (let k = 0; k < CELLS; k++) cnt[s.cells[k]]++;
+    let pairs = 0;
+    for (let k = 0; k < CELLS; k++) {
+      const v = s.cells[k]; cnt[v]++;
+      if (v === ENG) { if (k % N < N - 1 && s.cells[k + 1] === ENG) pairs++; if (k + N < CELLS && s.cells[k + N] === ENG) pairs++; }
+    }
     for (let i = 0; i < 6; i++) { s.raw[i] = cnt[i] / CELLS; s.fr[i] += (s.raw[i] - s.fr[i]) * 0.3; }
+    // Learning state read off the automaton. Coherence: are engaged cells one solid block
+    // or scattered specks? Receptivity: how open the student is to building a skill right
+    // now. Vulnerability: how readily an unhelpful pattern takes hold right now.
+    s.coh += ((cnt[ENG] ? pairs / (2 * cnt[ENG]) : 0) - s.coh) * 0.2;
+    { const q = s.fr;
+      s.recept = clamp((1.5 * q[ENG] + 1.0 * q[REG] + 0.5 * q[OFF] + 0.2 * q[AGI] + 0.05 * q[ACT] + 0.4 * q[REC]) * (0.7 + 0.6 * s.coh), 0.05, 1.8);
+      s.vuln = clamp(0.6 + 1.6 * (q[AGI] + q[ACT]) + 0.5 * q[OFF] - 0.3 * q[ENG], 0.3, 2); }
     const f = s.fr, agi = f[AGI] + f[ACT], prev = s.phase;
     const recent = t - s.lastEsc < 400;
     let ph;
@@ -819,7 +875,7 @@
     };
   };
 
-  const api = { Sim, N, CELLS, ROSTER, ACTIONS, CLASS_ACTIONS, ACTIVITIES, SCHEDULE, SESSION_LEN, FUNCTIONS, STATE_NAMES, LEARN, LEARN_KEYS, level,
+  const api = { Sim, N, CELLS, ROSTER, ACTIONS, CLASS_ACTIONS, ACTIVITIES, SCHEDULE, SESSION_LEN, FUNCTIONS, STATE_NAMES, LEARN, LEARN_KEYS, ROUTE_LABEL, level,
     S: { REG, ENG, OFF, AGI, ACT, REC }, problemLevel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ClassroomModel = api;
 })(typeof window !== 'undefined' ? window : globalThis);

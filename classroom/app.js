@@ -553,7 +553,7 @@
     const s = sim.students[selected], d = s.def, ph = PHASES[s.phase] || PHASES.calm;
     const showFn = $('showFn').checked;
     const abc = sim.abc.filter(a => a.sid === s.id).slice(-3).reverse();
-    const key = [selected, s.phase, s.behavior, showFn, abc.length, s.hypothesis, Math.round(s.fr[1] * 20), Math.round(s.fr[2] * 20), Math.round((s.fr[3] + s.fr[4]) * 20), M.LEARN_KEYS.map(k => Math.round(M.level(s, k) * 25)).join('.')].join('|');
+    const key = [selected, s.phase, s.behavior, showFn, abc.length, s.hypothesis, Math.round(s.fr[1] * 20), Math.round(s.fr[2] * 20), Math.round((s.fr[3] + s.fr[4]) * 20), M.LEARN_KEYS.map(k => Math.round(M.level(s, k) * 25)).join('.'), Math.round(s.recept * 4), Math.round(s.vuln * 4)].join('|');
     if (!force && key === cardKey) return;
     // Do not rebuild while the trainee is using the hypothesis menu.
     if (!force && document.activeElement && document.activeElement.id === 'hyp') return;
@@ -572,7 +572,16 @@
         const v = M.level(s, k), d = v - s.start[k], g = M.LEARN[k].good;
         return '<div class="lrow ' + (g ? 'pos' : 'neg') + (s.has[k] ? ' has' : '') + '" title="' + (s.has[k] ? 'Established' : 'Not established yet') + (s.why[k] ? '. ' + esc(s.why[k]) : '') + '"><span>' + M.LEARN[k].label +
           '</span><i><b style="width:' + Math.round(v * 100) + '%"></b></i><em>' + (d > 0.03 ? '▲' : d < -0.03 ? '▼' : '') + '</em></div>';
-      }).join('') + '</div>').join('') + '</div><p class="note" style="margin:6px 0 0">Bold means established. Arrows show change since the start of the day. Hover a row for the reason.</p>' +
+      }).join('') + '</div>').join('') + '</div>' + (() => {
+        const lv = (v, a, b) => v > a ? 'high' : v > b ? 'medium' : 'low';
+        const rc = lv(s.recept, 1.0, 0.6), vu = lv(s.vuln, 1.2, 0.85);
+        const route = ['direct', 'social', 'env'].sort((a, b) => s.lr[b] * (b === 'social' ? s.tr.social * 1.8 : 1) - s.lr[a] * (a === 'social' ? s.tr.social * 1.8 : 1))[0];
+        return '<div class="lstate"><span>Open to new skills right now <b class="' + (rc === 'high' ? 'yes' : rc === 'low' ? 'no' : '') + '">' + rc + '</b></span>' +
+          '<span>Prone to pick up habits right now <b class="' + (vu === 'high' ? 'no' : vu === 'low' ? 'yes' : '') + '">' + vu + '</b></span></div>' +
+          '<p class="note" style="margin:6px 0 0">' + esc(s.name) + ' learns most from ' + M.ROUTE_LABEL[route] + ', and what is learned ' +
+          (s.lr.retain > 1.15 ? 'tends to last' : s.lr.retain < 0.9 ? 'fades quickly without practice' : 'lasts about as long as for most') +
+          '. Bold means established. Arrows show change since the start of the day. Hover a row for the reason.</p>';
+      })() +
       '<h3>Antecedent, behavior, consequence</h3>' +
       (abc.length ? '<ul class="abc">' + abc.map(a => '<li><time>' + fmt(a.t) + '</time><b>A</b> ' + esc(a.a) + ' · <b>B</b> ' + esc(a.b) + ' · <b>C</b> ' + esc(a.c) + '</li>').join('') + '</ul>'
         : '<p class="note" style="margin:0">Each time you respond to ' + esc(s.name) + ', the note lands here. Look for the pattern in what comes before and what your response changes.</p>');
