@@ -143,6 +143,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
       <label class="check"><input type="checkbox" id="gridsOn"> Show grids</label>
       <button class="btn" id="endBtn" type="button">End and debrief</button>
       <button class="btn" id="newBtn" type="button">New session</button>
+      <button class="btn" id="helpBtn" type="button">Instructions</button>
       <button class="btn" id="gridsBtn" type="button">Reading the grids</button>
       <button class="btn" id="aboutBtn" type="button">Research basis</button>
     </div>
@@ -195,6 +196,56 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
     <button class="btn close" type="button" data-close>Close</button>
     <h2 id="debriefTitle">Session debrief</h2>
     <div id="debriefBody"></div>
+  </div>
+</div>
+
+<div class="overlay" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="sheet">
+    <button class="btn close" type="button" data-close>Close</button>
+    <h2 id="helpTitle">Instructions</h2>
+    <p>You are the teacher of eight students for one 20-minute block: a whole-group lesson, independent work, partner work and a closing circle, with a transition between each. Keep students learning, prevent escalation, and work out why each student's behavior happens.</p>
+
+    <h3>Running a session</h3>
+    <ul>
+      <li>Press <b>Start session</b>. Press it again, or Space, to pause. You can make moves while paused.</li>
+      <li><b>1×, 2×, 4×</b> set the speed. At 1× the block takes about four minutes.</li>
+      <li><b>End and debrief</b> stops early and shows your results. <b>New session</b> starts over with new events.</li>
+    </ul>
+
+    <h3>Reading the room</h3>
+    <ul>
+      <li>Each student acts out how they are doing: writing, looking up, drifting off, fidgeting, shouting or crying, slumping, or raising a card to ask for something.</li>
+      <li>The label under each name gives the phase: Calm, Trigger, Agitation, Acceleration, Peak, De-escalation, Recovery.</li>
+      <li>Click a student to open their card: strengths, supports on their plan, what they are doing now, and a note of each time you responded to them.</li>
+      <li>The <b>Observation log</b> lists what happens in the room, including events that set students off.</li>
+    </ul>
+
+    <h3>Making moves</h3>
+    <ul>
+      <li>Select a student, then pick a move under <b>Your moves</b>. They are grouped as Reinforce, Prevent, De-escalate and React.</li>
+      <li><b>Whole class</b> moves affect everyone. <b>Ask the class</b> (or press Q) is the one to use often while you are leading.</li>
+      <li>Click the floor to walk there. Students near you stay on task more.</li>
+      <li>Drag a student onto the calm space to send them there. Drag them back out to return them to their desk.</li>
+      <li>You can only do one thing at a time. The bar under the moves shows how long you are occupied.</li>
+      <li>Under <b>Room</b>, seat the paraeducator with the selected student, or swap two students' seats.</li>
+      <li>When a student shows an <b>asking!</b> badge, they are asking the right way. Answering it with what they need makes them more likely to ask next time.</li>
+    </ul>
+
+    <h3>Working out the function</h3>
+    <p>Every student's problem behavior gets them something: attention, escape from a task, a preferred item, or a sensory need. Watch what comes before the behavior and what your responses change, then record your guess in <b>Your hypothesis</b> on the student card. Responses that match the function work best. Responses that hand over what the behavior is for, right after the behavior, calm things now and make it stronger later.</p>
+
+    <h3>Help settings</h3>
+    <ul>
+      <li><b>Coach notes</b> explain each move against the research. Turn them off to test yourself.</li>
+      <li><b>Show functions</b> reveals each student's function on their card.</li>
+      <li><b>Show grids</b> replaces the characters' desks with the cell grids that drive them.</li>
+    </ul>
+
+    <h3>The debrief</h3>
+    <p>At the end you see class on-task time, peak incidents, your praise-to-reprimand ratio, questions per minute, whether your hypotheses were right, and whether each student's problem behavior and appropriate asking grew stronger or weaker because of what you did.</p>
+
+    <h3>Keys</h3>
+    <p>Space: pause or resume. Q: ask the class. 1 to 8: select a student by seat. Esc: close a panel.</p>
   </div>
 </div>
 

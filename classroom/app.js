@@ -573,7 +573,7 @@
     $('feed').innerHTML = items.length ? items.map(e =>
       '<li class="' + (e.kind === 'event' ? 'event' : coachOn || e.kind === 'obs' ? e.tone : '') + '"><time>' + fmt(e.t) + '</time>' + esc(e.text) +
       (coachOn && e.coach ? '<span class="coach"><b>Coach:</b> ' + esc(e.coach) + '</span>' : '') + '</li>').join('')
-      : '<li>Press <b>Start session</b>. Click a student to read their notes, then choose a move. Click the floor to walk the teacher there. Drag a student onto the calm space to send them there. Students near you stay on task more. Space pauses, Q asks the class a question, 1 to 8 select students.</li>';
+      : '<li>New here? Open <b>Instructions</b> in the top bar. Press <b>Start session</b>. Click a student to read their notes, then choose a move. Click the floor to walk the teacher there. Drag a student onto the calm space to send them there. Students near you stay on task more. Space pauses, Q asks the class a question, 1 to 8 select students.</li>';
   }
 
   function renderMeters() {
@@ -717,6 +717,7 @@
   $('endBtn').addEventListener('click', showDebrief);
   const openGrids = () => { running = false; updatePlay(); $('grids').classList.add('open'); };
   $('gridsBtn').addEventListener('click', openGrids);
+  $('helpBtn').addEventListener('click', () => { running = false; updatePlay(); $('help').classList.add('open'); });
   $('legend').addEventListener('click', e => { if (e.target.closest('[data-grids]')) openGrids(); });
   $('aboutBtn').addEventListener('click', () => { running = false; updatePlay(); $('about').classList.add('open'); });
   $('paraBtn').addEventListener('click', () => { sim.assignPara(selected); renderAll(true); });
