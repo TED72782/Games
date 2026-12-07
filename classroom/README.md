@@ -192,6 +192,14 @@ Strength moves through three routes:
 - **Watching neighbours.** When a desk neighbour's problem behavior pays off, the
   observer's tendency to copy rises; when a neighbour is praised or has a request
   honored, the observer's persistence or asking rises (Bandura, 1977; Kazdin, 1973).
+  Desk neighbours see it best, but the whole room sees part of it, more so when the
+  event is public (an escalation that pays off, a student sent to the office, classmates
+  laughing). A student in the calm space still sees some of it; a student at the office
+  sees none. Classmates who join in laughing at disruptive behavior become likelier to
+  copy it, and watching a classmate calm down unaided teaches a little self-calming.
+- **Mood that leaves a trace.** The moment-to-moment pull between neighbours also adds
+  up: being swept up by a disruptive neighbour makes copying likelier, staying on task
+  beside one builds persistence, and so does working among classmates who are working.
 - **Conditions.** Unassisted work that is too hard builds avoidance. Prepared transitions
   build flexibility. A group contingency builds supporting classmates. A paraeducator
   seated beside a student for long stretches builds dependence (Giangreco et al., 1997).

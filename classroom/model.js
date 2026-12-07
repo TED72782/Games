@@ -459,18 +459,29 @@
     else s.L[k] = clamp(s.L[k] + d, 0, 1);
     if (why) s.why[k] = why;
   };
-  // Desk neighbours learn from what they watch happen to this student.
-  Sim.prototype.vicarious = function (s, k, d, why) {
-    if (s.inCalm) return;
-    for (const side of SIDES) {
-      const o = s.nb[side];
-      if (!o || o.inCalm || this.t < o.until.away) continue;
-      // What the observer's cells on the edge facing this student are doing decides how
-      // much they take in: off-task and agitated edge cells are watching the disruption,
-      // engaged and regulated ones notice good things happening next door.
-      const e = edgeMix(o, side === 'L' ? 'R' : side === 'R' ? 'L' : side === 'U' ? 'D' : 'U');
-      const watching = LEARN[k].good ? 0.5 + 1.0 * (e[ENG] + e[REG]) : 0.5 + 1.5 * (e[OFF] + e[AGI]);
-      this.learn(o, k, d * o.tr.social * watching * (REL[o.id][s.id] > 0 ? 1.5 : REL[o.id][s.id] < 0 ? 0.5 : 1), why, 'social');
+  // Classmates learn from what they watch happen to this student. Desk neighbours see
+  // it best; the rest of the room sees less, and how much depends on how public the
+  // event was (pub). A student in the calm space still sees part of it, and what happens
+  // to a student in the calm space is partly out of view. The office is out of sight.
+  Sim.prototype.vicarious = function (s, k, d, why, pub) {
+    pub = pub == null ? 1 : pub;
+    const good = LEARN[k].good, play = this.scene() === 'playground';
+    for (const o of this.students) {
+      if (o === s || this.t < o.until.away) continue;
+      const side = (s.inCalm || o.inCalm) ? null : SIDES.find(q => s.nb[q] === o);
+      let see, watching;
+      if (side) {
+        // What the observer's cells on the edge facing this student are doing decides how
+        // much they take in: off-task and agitated edge cells are watching the disruption,
+        // engaged and regulated ones notice good things happening next door.
+        const e = edgeMix(o, side === 'L' ? 'R' : side === 'R' ? 'L' : side === 'U' ? 'D' : 'U');
+        watching = good ? 0.5 + 1.0 * (e[ENG] + e[REG]) : 0.5 + 1.5 * (e[OFF] + e[AGI]);
+        see = 1;
+      } else {
+        watching = good ? 0.5 + 1.0 * (o.fr[ENG] + o.fr[REG]) : 0.5 + 1.5 * (o.fr[OFF] + o.fr[AGI]);
+        see = Math.min(0.6, (play ? 0.1 : 0.2) * pub) * (s.inCalm ? 0.5 : 1) * (o.inCalm ? 0.5 : 1);
+      }
+      this.learn(o, k, d * see * o.peerOut * o.tr.social * watching * (REL[o.id][s.id] > 0 ? 1.5 : REL[o.id][s.id] < 0 ? 0.5 : 1), why, 'social');
     }
   };
   function edgeMix(s, side) {
@@ -543,7 +554,7 @@
     if (prob > 0.3 && s.phase !== 'peak') {
       const soft = calming && (s.phase === 'agitation' || s.phase === 'trigger');
       s.h = clamp(s.h + (soft ? 0.02 : 0.07) * up('actout'), 0.05, 1);
-      if (!soft) { this.stats.reinforcedProblem++; s.why.actout = 'Problem behavior got them what it works for.'; this.vicarious(s, 'copy', 0.05, 'Watched ' + s.name + '\'s problem behavior pay off.'); }
+      if (!soft) { this.stats.reinforcedProblem++; s.why.actout = 'Problem behavior got them what it works for.'; this.vicarious(s, 'copy', 0.05, 'Watched ' + s.name + '\'s problem behavior pay off.', s.phase === 'accel' ? 1.6 : 1); }
       return soft ? 'soft' : 'problem';
     }
     if (prob <= 0.3) {
@@ -713,7 +724,7 @@
     const Lr = (k, d, why) => this.learn(s, k, d, why, 'direct');
     if (kind === 'praise' && tone === 'good') {
       Lr('persist', 0.04, 'Praised while working.'); Lr('defy', -0.03);
-      this.vicarious(s, 'persist', 0.02, 'Watched ' + s.name + ' get praised for working.');
+      this.vicarious(s, 'persist', 0.02, 'Watched ' + s.name + ' get praised for working.', 0.7);
       if (this.flags.gbg) Lr('helper', 0.03, 'Praise and team points for working together.');
     } else if (kind === 'prompt' && tone === 'ok') Lr('depend', 0.03, 'Prompted when no prompt was needed.');
     else if (kind === 'reprimand') Lr('defy', esc ? 0.09 : 0.05, esc ? 'Corrected in public while already upset.' : 'Corrected in public.');
@@ -727,7 +738,7 @@
     else if (kind === 'calmSpace') { if (esc) Lr('selfcalm', 0.04, 'Used the calm space to settle.'); else Lr('avoid', 0.03, 'Sent out of the lesson while calm.'); }
     else if (kind === 'office') {
       Lr('avoid', 0.06, 'Removed from the lesson.'); Lr('defy', 0.05, 'Removed from the room.');
-      this.vicarious(s, 'copy', 0.03, 'Watched ' + s.name + ' leave the lesson after acting out.');
+      this.vicarious(s, 'copy', 0.03, 'Watched ' + s.name + ' leave the lesson after acting out.', 2);
     } else if (kind === 'debrief' && tone === 'good') { Lr('selfcalm', 0.08 * verbal, 'Talked through an incident afterwards.'); Lr('defy', -0.04); }
     else if (kind === 'comm' && tone !== 'warn') Lr('ask', s.def.comm.tool || verbal < 0.8 ? 0.05 : 0.02, 'An adult showed them how to ask.');
     if (tone === 'good' && s.recept < 0.5 && ['praise', 'help', 'choice', 'debrief', 'firstThen'].indexOf(kind) >= 0)
@@ -1218,6 +1229,16 @@
       else if (s.nbRel[side] < 0) relStress += (0.025 * act.peer + 0.18 * (o.fr[AGI] + o.fr[ACT])) * mod.peers * o.peerOut;
     }
 
+    // The moment-to-moment pull between neighbours leaves a small lasting trace: being
+    // swept up by a disruptive neighbour makes it likelier next time, staying on task
+    // beside one builds persistence, and so does working among classmates who work.
+    if (mates && !s.isolated) {
+      const up = s.fr[AGI] + s.fr[ACT];
+      if (nbBad && up > 0.12) this.learn(s, 'copy', 0.00025, 'Got swept up when a classmate nearby was disruptive.', 'social');
+      else if (nbBad && s.fr[ENG] > 0.5) this.learn(s, 'persist', 0.0002, 'Kept working beside a disruption.', 'env');
+      else if (nbGood && act.inst && s.fr[ENG] > 0.5) this.learn(s, 'persist', 0.00003 * nbGood, 'Worked alongside classmates who were working.', 'social');
+    }
+
     // Motivating operations: how much the student currently wants what each function of
     // the behavior gets. The stronger pull at this moment leads.
     const drive = (fn, m) => {
@@ -1354,6 +1375,7 @@
     if (s.has.selfcalm && ph === 'agitation' && t >= s.selfCalmUntil && t - s.lastSelf > 40 && this.rand() < 0.03) {
       s.selfCalmUntil = t + 25; s.lastSelf = t; convert(this, s, AGI, REG, 0.3);
       this.note('obs', s.id, s.name + ' takes slow breaths without being asked.', 'good');
+      this.vicarious(s, 'selfcalm', 0.015, 'Watched ' + s.name + ' calm down without help.', 0.6);
     }
     const B = s.def.beh;
     if (ph !== prev) {
@@ -1398,7 +1420,8 @@
         s.h = clamp(s.h + 0.014 * (0.4 + 1.2 * s[mk]) * wA * this.learnRate(s, 'actout', 1, 'social'), 0.05, 1);
         s[mk] = clamp(s[mk] - 0.35, 0, 1);
         s.why.actout = 'Classmates laughed and watched.';
-        fans.forEach(o => convert(this, o, ENG, OFF, 0.12));
+        fans.forEach(o => { convert(this, o, ENG, OFF, 0.12); this.learn(o, 'copy', 0.03, 'Joined in laughing at ' + s.name + '.', 'social'); });
+        this.vicarious(s, 'copy', 0.02, 'Saw classmates laugh at ' + s.name + '.', 1.4);
         this.note('obs', s.id, fans.map(o => o.name).join(' and ') + (fans.length > 1 ? ' laugh' : ' laughs') + ' at ' + s.name + '.', 'warn',
           'Peer attention is a reinforcer you do not hand out. Ignoring ' + s.name + ' yourself will not work while classmates supply it. Use a group contingency, praise the classmates who keep working, or change the seating.');
         this.abc.push({ t: t, sid: s.id, a: t - s.lastATime < 120 ? s.lastA : 'Classmates nearby were off task', b: s.behavior, c: 'Classmates laughed', taught: 'problem' });
