@@ -719,7 +719,7 @@
     const friends = names(1), foes = names(-1);
     $('card').innerHTML =
       '<div class="who"><h2>' + esc(s.name) + '</h2><span class="muted">age ' + d.age + ' · ' + esc(d.elig) + '</span>' +
-      '<span class="pill" style="--c:var(' + ph[1] + ')">' + ph[0] + '</span></div>' +
+      '<span class="pill" style="--c:var(' + ph[1] + ')">' + ph[0] + '</span><button class="btn small" type="button" data-sheet>Data sheet</button></div>' +
       '<p class="behavior">Right now: ' + esc(s.behavior) + '</p>' +
       '<div class="mix" role="img" aria-label="Share of cells in each state">' + s.fr.map((v, i) => '<i style="width:' + (v * 100).toFixed(1) + '%;background:var(' + STATE_VARS[i] + ')"></i>').join('') + '</div>' +
       '<div class="facts"><div><b>Strengths</b> ' + esc(d.strengths) + '</div><div><b>Supports on the plan</b> ' + esc(d.supports) + '</div>' +
@@ -844,6 +844,56 @@
     $('debrief').classList.add('open');
   }
 
+  // ---------- student data sheet ----------
+  // The record a teacher would keep on one student: how often, how long, when, what
+  // came before and what followed, and how the days compare.
+  const dayLog = [];
+  const dur = v => { v = Math.round(v); return v < 60 ? v + ' s' : Math.floor(v / 60) + ' min' + (v % 60 >= 1 && v < 600 ? ' ' + (v % 60) + ' s' : ''); };
+  function dayRow(s) {
+    const open = s.dEpStart >= 0 ? sim.t - s.dEpStart : 0, durs = open ? s.dDur.concat([open]) : s.dDur;
+    return { on: s.ticks ? s.onSum / s.ticks : null, mins: s.ticks / 60, ep: s.dEp, peaks: s.incidents, escT: s.dEscT, longest: durs.length ? Math.max.apply(null, durs) : 0,
+      avg: durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : 0, offT: s.dOffT, lost: s.lostTicks, req: s.dReq, hon: s.dHon, miss: s.dMiss, laugh: s.dLaugh, bother: s.dBother, know: s.know };
+  }
+  function tally(list) {
+    const m = {}; list.forEach(x => { m[x] = (m[x] || 0) + 1; });
+    return Object.keys(m).map(k => [k, m[k]]).sort((a, b) => b[1] - a[1]);
+  }
+  function showSheet() {
+    running = false; updatePlay();
+    const s = sim.students[selected], r = dayRow(s), abc = sim.abc.filter(a => a.sid === s.id);
+    const cell = (v, label) => '<div class="meter"><b>' + v + '</b><span>' + label + '</span></div>';
+    const hrs = r.mins / 60, rate = hrs > 0.25 ? (r.ep / hrs).toFixed(1) + ' per hour of instruction' : 'too early for a rate';
+    const segs = M.SCHEDULE.map((g, i) => [g, s.dSegN[i], s.dSegOn[i]]).filter(x => x[1] > 0);
+    const ants = tally(s.dAnt.map(x => x.a)), cons = tally(abc.map(a => a.c));
+    const taught = { problem: 'strengthened the problem behavior', request: 'answered a request', appropriate: 'reinforced appropriate behavior', soft: 'settled early signs' };
+    const tt = tally(abc.filter(a => taught[a.taught]).map(a => taught[a.taught]));
+    const list = (rows, none) => rows.length ? '<ul class="tally">' + rows.map(x => '<li><b>' + x[1] + '×</b> ' + esc(x[0]) + '</li>').join('') + '</ul>' : '<p class="note">' + none + '</p>';
+    const drow = (label, d, now) => '<tr' + (now ? ' class="now"' : '') + '><td>' + label + '</td><td>' + (d.on == null ? 'n/a' : pct(d.on)) + '</td><td>' + d.ep + '</td><td>' + d.peaks + '</td><td>' + dur(d.escT) + '</td><td>' + d.hon + ' of ' + d.req + '</td><td>' + pct(d.know) + '</td></tr>';
+    $('sheetTitle').textContent = s.name + ': data sheet';
+    $('sheetBody').innerHTML =
+      '<p class="muted">Day ' + sim.day + ', ' + fmt(sim.t0 || 0) + ' to ' + fmt(sim.t) + '. ' + Math.round(r.mins) + ' minutes of instruction observed.</p>' +
+      '<h3>How often</h3><div class="meters">' +
+      cell(r.ep, 'escalations (' + rate + ')') + cell(r.peaks, 'reached peak') +
+      cell(r.hon + ' of ' + r.req, 'requests answered' + (r.miss ? ' · ' + r.miss + ' missed' : '')) +
+      cell(r.laugh, 'times classmates laughed') + cell(r.bother, 'times bothered by a classmate') + cell(s.dAnt.length, 'triggers seen') + '</div>' +
+      '<h3>How long</h3><div class="meters">' +
+      cell(r.on == null ? 'n/a' : pct(r.on), 'of instruction on task') + cell(dur(r.escT), 'escalated in total') +
+      cell(r.ep ? dur(r.avg) : 'none', 'average escalation' + (r.ep ? ' · longest ' + dur(r.longest) : '')) +
+      cell(dur(r.offT), 'off task while calm') + cell(dur(r.lost), 'out of instruction') + cell(pct(r.know), 'of today\'s lesson learned') + '</div>' +
+      '<h3>On task by activity</h3>' + (segs.length ? '<div class="segs">' + segs.map(x => { const v = x[2] / x[1];
+        return '<div class="segrow"><span>' + fmt(x[0][1]) + ' ' + esc(x[0][3]) + '</span><i><b style="width:' + Math.round(v * 100) + '%"></b></i><em>' + pct(v) + '</em></div>'; }).join('') + '</div>'
+        : '<p class="note">No instruction time yet.</p>') +
+      '<h3>What came before</h3>' + list(ants, 'No triggers seen yet.') +
+      '<h3>What followed</h3>' + list(cons, 'You have not responded to ' + esc(s.name) + ' yet.') +
+      (tt.length ? '<p class="note">Effect of those consequences: ' + tt.map(x => x[1] + '× ' + x[0]).join(', ') + '.</p>' : '') +
+      '<h3>Across days</h3><div class="tablewrap"><table><thead><tr><th>Day</th><th>On task</th><th>Escalations</th><th>Peaks</th><th>Time escalated</th><th>Requests answered</th><th>Lesson learned</th></tr></thead><tbody>' +
+      dayLog.map(d => drow('Day ' + d.day, d.rows[s.id])).join('') + drow('Day ' + sim.day + (sim.done ? '' : ' so far'), r, true) + '</tbody></table></div>' +
+      '<h3>Antecedent, behavior, consequence: full record for today</h3>' +
+      (abc.length ? '<ul class="abc long">' + abc.slice().reverse().map(a => '<li><time>' + fmt(a.t) + '</time><b>A</b> ' + esc(a.a) + ' · <b>B</b> ' + esc(a.b) + ' · <b>C</b> ' + esc(a.c) + '</li>').join('') + '</ul>'
+        : '<p class="note">Nothing recorded yet. A record is added each time you respond to ' + esc(s.name) + ', and when classmates do.</p>');
+    $('sheet').classList.add('open');
+  }
+
   // ---------- interaction ----------
   function newSim(carry, day) {
     sim = new M.Sim({ seed: (Date.now() % 100000) + 1, carry: carry || null, day: day || 1, learnSpeed: $('fastLearn').checked ? 1 : undefined });
@@ -852,7 +902,8 @@
     for (let i = 0; i < 12; i++) sim.step();          // settle the grids so the room opens mid-lesson
     sim.t = 0; sim.history.length = 0; sim.log.length = 0; sim.stats.ledTicks = 0; sim.learnEvents.length = 0;
     if (sim.day > 1) sim.note('event', null, 'Day ' + sim.day + ' begins. Students bring what they learned yesterday.', 'ok');
-    sim.students.forEach(s => { s.onSum = 0; s.ticks = 0; s.know = 0;
+    if (!carry) dayLog.length = 0;
+    sim.students.forEach(s => { s.onSum = 0; s.ticks = 0; s.know = 0; s.dSegOn[0] = s.dSegN[0] = 0; s.dAnt.length = 0;
       if (s.setting) sim.note('obs', s.id, s.name + ' this morning: ' + s.setting.clue + '.', s.setting.good ? 'good' : 'ok', s.setting.good ? '' : 'Something happened before school. An early, quiet check-in can take the edge off a hard start.'); });
     running = false; debriefShown = false; feedLen = -1; cardKey = ''; swapMode = false; acc = 0;
     $('swapBtn').setAttribute('aria-pressed', 'false');
@@ -913,7 +964,7 @@
     ['pointerup', 'pointercancel'].forEach(ev => hit.addEventListener(ev, () => { scrub = false; }));
   }
   $('fastLearn').addEventListener('change', e => { sim.learnSpeed = e.target.checked ? 1 : M.LEARN_SPEED; cardKey = ''; });
-  function nextDay() { newSim(sim.exportLearning(), sim.day + 1); }
+  function nextDay() { dayLog.push({ day: sim.day, rows: sim.students.map(dayRow) }); newSim(sim.exportLearning(), sim.day + 1); }
   function updatePlay() {
     $('play').textContent = sim.done ? 'Session over' : running ? 'Pause' : sim.t === 0 ? 'Start session' : 'Resume';
     $('play').disabled = sim.done;
@@ -1002,6 +1053,7 @@
     const cu = e.target.closest('[data-custom]');
     if (cu) { doCustom(cu.dataset.custom); return; }
     if (e.target.closest('[data-openlab]')) { window.ClassroomLab.open('build'); return; }
+    if (e.target.closest('[data-sheet]')) { showSheet(); return; }
     if (e.target.closest('[data-next]')) nextDay();
     else if (e.target.closest('[data-new]')) newSim();
     else if (a) doAct(a.dataset.act);

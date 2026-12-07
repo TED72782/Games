@@ -197,6 +197,11 @@ Strength moves through three routes:
   laughing). A student in the calm space still sees some of it; a student at the office
   sees none. Classmates who join in laughing at disruptive behavior become likelier to
   copy it, and watching a classmate calm down unaided teaches a little self-calming.
+- **Data sheet.** Each student's card opens a data sheet for the day: frequency
+  (escalations, peaks, requests answered and missed, peer laughter, friction), duration
+  (time escalated, average and longest episode, off-task time, time out of instruction),
+  on-task by activity, tallies of antecedents and consequences, the full ABC record, and
+  a day-by-day comparison.
 - **Everything observed is acted out.** Behaviors are shown in the animation, not only
   in the log, and stay until the teacher responds to the student or the model lets them
   die down: classmates laughing (pointing, "ha ha"), a student bothering a classmate

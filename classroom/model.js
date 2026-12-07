@@ -298,7 +298,10 @@
         laughAt: -1, laughT: 0, botherAt: -1, botherT: 0, annoyedBy: -1, unheard: false, selfCalmUntil: 0, lastSelf: -9999, helpingUntil: 0, helpingDir: 0, waiting: false, copyOf: null,
         transStart: -9999, transBad: false, gap: 0, prox: 0, lastSettle: -9999,
         lr: {}, coh: 0.5, recept: 1, vuln: 1,
-        mods: [], peerOut: 1, predictMod: 0, modExcused: false
+        mods: [], peerOut: 1, predictMod: 0, modExcused: false,
+        // the day's data sheet: counts, durations, and on-task by activity
+        dEp: 0, dEpStart: -1, dEscT: 0, dDur: [], dOffT: 0, dReq: 0, dHon: 0, dMiss: 0, dLaugh: 0, dBother: 0, dAnt: [],
+        dSegOn: SCHEDULE.map(() => 0), dSegN: SCHEDULE.map(() => 0)
       };
       // Individual learning profile, with some variation from one class to the next.
       for (const k in r.lr) s.lr[k] = r.lr[k] * (0.85 + 0.3 * this.rand());
@@ -528,7 +531,7 @@
     const mk = second ? 'm2' : 'm';
     s.pulse += mag * (second ? 0.5 + s.w2 : 1); s[mk] = clamp(s[mk] + mag * 0.6, 0, 1);
     seedBlob(this, s, 5);
-    s.lastA = text; s.lastATime = this.t;
+    s.lastA = text; s.lastATime = this.t; s.dAnt.push({ t: this.t, a: text });
     this.note('event', s.id, s.name + ': ' + text.charAt(0).toLowerCase() + text.slice(1) + '.', 'ok', coach);
   };
 
@@ -546,7 +549,7 @@
     if (!live) return 'none';
     if (wasRequest) {
       s.alt = clamp(s.alt + 0.12 * up('ask'), 0, 1); s.h = clamp(s.h - 0.04 * down('actout'), 0.05, 1);
-      s.requesting = 0; s.reqMissed = Math.max(0, s.reqMissed - 2); s.reqAfter = 0; this.stats.honored++; this.stats.reinforcedAppropriate++;
+      s.requesting = 0; s.reqMissed = Math.max(0, s.reqMissed - 2); s.reqAfter = 0; this.stats.honored++; s.dHon++; this.stats.reinforcedAppropriate++;
       s.why.ask = 'Asked appropriately and it worked.'; s.why.actout = 'Asking now works better than acting out.';
       this.vicarious(s, 'ask', 0.03, 'Watched ' + s.name + ' ask appropriately and get a response.');
       return 'request';
@@ -1221,7 +1224,7 @@
 
   Sim.prototype.stepStudent = function (s, act) {
     const t = this.t, tr = s.tr, U = s.until, T = this.teacher;
-    if (t < U.away) { s.isolated = true; if (act.inst) { s.lostTicks++; s.ticks++; this.stats.lostTicks++; } return; }
+    if (t < U.away) { s.isolated = true; if (act.inst) { s.lostTicks++; s.ticks++; s.dSegN[this.segI]++; this.stats.lostTicks++; } return; }
     if (U.away && t === U.away) { s.cells.fill(REG); s.m = 0.2; s.m2 = 0.1; s.pulse = 0; U.away = 0; this.note('obs', s.id, s.name + ' is back from the office.', 'ok'); }
     const mod = this.modsFor(s);
     s.peerOut = mod.peers; s.predictMod = mod.predict; s.modExcused = mod.demand <= 0.25 || mod.item >= 0.75;
@@ -1410,6 +1413,10 @@
       else if (ph === 'recovery' && s.needsDebrief && t - s.lastRec > 200) { s.lastRec = t; this.note('obs', s.id, s.name + ' is recovering. A short debrief is possible now.', 'ok'); }
     }
     s.phase = ph;
+    // Data sheet: an episode runs from the first agitation until the student is settled.
+    if (ph === 'agitation' || ph === 'accel' || ph === 'peak') { if (s.dEpStart < 0) { s.dEpStart = t; s.dEp++; } }
+    else if (s.dEpStart >= 0 && ph !== 'deesc') { s.dDur.push(t - s.dEpStart); s.dEpStart = -1; }
+    if (s.dEpStart >= 0) s.dEscT++;
     const ex = excused(this, s);
     this.fadeSeen(s);
     s.behavior = s.inCalm ? 'in the calm space' : t < s.until.brk ? 'on a short break' : t < s.until.item ? 'busy with a preferred item'
@@ -1418,10 +1425,10 @@
 
     // Replacement behavior: the student asks for what they need instead of acting out.
     if (s.requesting) {
-      if (t >= s.requesting) { s.requesting = 0; s.alt = clamp(s.alt - 0.03 * this.learnSpeed, 0, 1); this.stats.missed++; s.reqMissed++; s.reqAfter = t + Math.min(1800, 240 * s.reqMissed); s.unheard = true;   // a student who is not answered asks less and less
+      if (t >= s.requesting) { s.requesting = 0; s.alt = clamp(s.alt - 0.03 * this.learnSpeed, 0, 1); this.stats.missed++; s.dMiss++; s.reqMissed++; s.reqAfter = t + Math.min(1800, 240 * s.reqMissed); s.unheard = true;   // a student who is not answered asks less and less
         this.note('obs', s.id, s.name + '\'s request went unanswered.', 'warn', 'Requests that get no response fade, and the old behavior comes back.'); }
     } else if (!ex && !s.commOut && t >= s.reqAfter && s.need > 0.42 && (ph === 'calm' || ph === 'trigger' || ph === 'agitation') && this.rand() < 0.02 * s.alt) {
-      s.requesting = t + 20 + Math.round(10 * s.def.comm.verbal); s.reqFn = s.lead;   // quieter ways of asking are easier to miss
+      s.dReq++; s.requesting = t + 20 + Math.round(10 * s.def.comm.verbal); s.reqFn = s.lead;   // quieter ways of asking are easier to miss
       this.note('obs', s.id, s.name + ' is asking appropriately: ' + (s.reqFn === s.fn ? B.req : s.def.req2) + '.', 'good');
     }
     if (s.commOut && s.requesting) s.requesting = 0;
@@ -1442,7 +1449,7 @@
       const showy = ph === 'agitation' || ph === 'accel' || f[OFF] > 0.45;
       if (showy && fans.length && t - s.lastLaugh > 300 && this.rand() < 0.0015 * s.audience * (0.4 + 0.6 * s.tr.loud)) {
         const mk = mKey(s, 'attention');
-        s.lastLaugh = t; this.stats.peerReinforced++;
+        s.lastLaugh = t; this.stats.peerReinforced++; s.dLaugh++;
         s.h = clamp(s.h + 0.014 * (0.4 + 1.2 * s[mk]) * wA * this.learnRate(s, 'actout', 1, 'social'), 0.05, 1);
         s[mk] = clamp(s[mk] - 0.35, 0, 1);
         s.why.actout = 'Classmates laughed and watched.';
@@ -1486,10 +1493,11 @@
     this.checkLearning(s);
 
     if (!act.inst) return 0;
-    s.ticks++;
+    s.ticks++; s.dSegN[this.segI]++;
     if (ex) { s.lostTicks++; this.stats.lostTicks++; return 0; }
     const on = f[ENG] + 0.5 * f[REG];
-    s.onSum += on;
+    s.onSum += on; s.dSegOn[this.segI] += on;
+    if (s.dEpStart < 0 && f[OFF] > 0.4) s.dOffT++;
     return on;
   };
 
@@ -1532,7 +1540,7 @@
       if (adjacent && !excused(this, a) && !excused(this, v) && a.peerOut * v.peerOut > 0.3 && (v.phase === 'calm' || v.phase === 'trigger') && t - v.lastATime > 60 && (problemLevel(a) > 0.2 || e2 * 3 % 1 < 0.4)) {
         this.stats.friction++;
         this.trigger(v, r.text, 0.24, false, 'These two set each other off when they sit together. Changing the seating removes the antecedent.');
-        v.pulse += 0.1;
+        v.pulse += 0.1; v.dBother++;
         this.attend(a); a.botherAt = v.id; a.botherT = t; v.annoyedBy = a.id;
       }
     }

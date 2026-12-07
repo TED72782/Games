@@ -168,6 +168,14 @@ table.results td:first-child { white-space: normal; min-width: 150px; }
 .sheet .refs li { font-size: 13px; margin-bottom: 4px; }
 .sheet .close { float: right; }
 .tablewrap { overflow-x: auto; }
+.btn.small { padding: 3px 10px; min-height: 28px; font-size: 13px; margin-left: auto; }
+.tally { list-style: none; padding: 0 !important; display: grid; gap: 3px; } .tally b { display: inline-block; min-width: 30px; font-variant-numeric: tabular-nums; }
+.segs { display: grid; gap: 5px; font-size: 14px; }
+.segrow { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) 40px; gap: 8px; align-items: center; }
+.segrow i { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .segrow b { display: block; height: 100%; background: var(--s-eng); }
+.segrow em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+tr.now td { font-weight: 700; }
+.abc.long { max-height: 300px; overflow-y: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
 td.wrapok { white-space: normal; }
 .sw { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 7px; vertical-align: -2px; background: var(--c); }
@@ -282,6 +290,13 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
   </main>
 </div>
 
+<div class="overlay" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <button class="btn close" type="button" data-close>Close</button>
+    <h2 id="sheetTitle">Data sheet</h2>
+    <div id="sheetBody"></div>
+  </div>
+</div>
 <div class="overlay" id="debrief" role="dialog" aria-modal="true" aria-labelledby="debriefTitle">
   <div class="sheet">
     <button class="btn close" type="button" data-close>Close</button>
@@ -304,6 +319,7 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
       <li><b>1×, 4×, 16×, 60×</b> set the speed. One simulated second is one real second of school, shown five times faster at 1×: a whole day takes about 78 minutes at 1×, 20 minutes at 4×, 5 minutes at 16× and just over a minute at 60×. Slow down when something needs you.</li>
       <li>The two buttons beside the progress bar under the classroom go back in time. The double arrow <b>rewinds one minute</b> so you can try the same moment a different way; hold it to keep going back, or tap or drag back along the bar. The arrow with a line <b>restarts the day</b> from the morning with the same class.</li>
       <li>Everything a student does is acted out in the classroom and stays visible until you respond or it dies down: classmates laughing at someone point and laugh, a student bothering a classmate reaches across, a missed request shows a crossed-out speech bubble, a yellow warning sign means something has just set a student off, and a rain cloud means a rough start to the day that nobody has checked on.</li>
+      <li><b>Data sheet</b>, on each student's card, opens that student's record for the day: how often and how long they escalated, on-task time by activity, what came before and what followed, every antecedent-behavior-consequence note, and how the days compare.</li>
       <li><b>Skip to next activity</b> runs ahead to the next item on the schedule without you teaching. Whatever happens in between still happens.</li>
       <li>On-task time and missed instruction are counted only during lessons, not during arrival, recess, lunch or dismissal. Recess and lunch let students recover from fatigue, and they are loud and unstructured, which is hard for some.</li>
       <li>After a full outburst a student is worn out for an hour or so and is unlikely to peak again soon.</li>
