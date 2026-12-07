@@ -295,7 +295,7 @@
           flex: 0.1 + 0.35 * (1 - r.tr.predict), avoid: 0.15 + 0.2 * (1 - r.tr.skill), copy: 0.1 + 0.25 * r.tr.social,
           defy: 0.1 + 0.2 * r.tr.react, depend: 0.12 },
         has: {}, why: {}, start: {}, gained: [], lost: [],
-        selfCalmUntil: 0, lastSelf: -9999, helpingUntil: 0, helpingDir: 0, waiting: false, copyOf: null,
+        laughAt: -1, laughT: 0, botherAt: -1, botherT: 0, annoyedBy: -1, unheard: false, selfCalmUntil: 0, lastSelf: -9999, helpingUntil: 0, helpingDir: 0, waiting: false, copyOf: null,
         transStart: -9999, transBad: false, gap: 0, prox: 0, lastSettle: -9999,
         lr: {}, coh: 0.5, recept: 1, vuln: 1,
         mods: [], peerOut: 1, predictMod: 0, modExcused: false
@@ -567,12 +567,36 @@
 
   Sim.prototype.canAct = function () { return !this.done && this.t >= this.teacher.busyUntil; };
 
+  // Behaviors the teacher can see stay visible until the teacher responds to the
+  // student or the model lets them die down. Responding to a student clears theirs,
+  // and stops classmates who were laughing at them.
+  Sim.prototype.attend = function (s) {
+    s.laughAt = -1; s.unheard = false;
+    if (s.botherAt >= 0) { this.students[s.botherAt].annoyedBy = -1; s.botherAt = -1; }
+    if (s.annoyedBy >= 0) { this.students[s.annoyedBy].botherAt = -1; s.annoyedBy = -1; }
+    for (const o of this.students) if (o.laughAt === s.id) o.laughAt = -1;
+  };
+  Sim.prototype.fadeSeen = function (s) {
+    const t = this.t, out = o => o.inCalm || t < o.until.away || t < o.until.brk;
+    if (s.laughAt >= 0) {
+      const v = this.students[s.laughAt];
+      const showy = v.phase === 'agitation' || v.phase === 'accel' || v.fr[OFF] > 0.4;
+      if (out(s) || out(v) || !showy || t < s.until.noAud || this.flags.gbg || t - s.laughT > 90 || s.phase === 'accel' || s.phase === 'peak' ||
+        (t - s.laughT > 12 && s.fr[ENG] > 0.6) || !SIDES.some(k => s.nb[k] === v)) s.laughAt = -1;
+    }
+    if (s.botherAt >= 0) {
+      const v = this.students[s.botherAt];
+      if (out(s) || out(v) || t - s.botherT > 75 || v.pulse < 0.07 || v.phase === 'accel' || v.phase === 'peak' || (t - s.botherT > 10 && s.fr[ENG] > 0.6) || !SIDES.some(k => s.nb[k] === v)) { s.botherAt = -1; v.annoyedBy = -1; }
+    }
+    if (s.unheard && (t >= s.reqAfter || s.requesting || out(s) || s.phase === 'accel' || s.phase === 'peak')) s.unheard = false;
+  };
   Sim.prototype.act = function (kind, id) {
     const A = ACTIONS[kind], s = this.students[id], T = this.teacher;
     if (!A || !s) return { ok: false, msg: 'Unknown action.' };
     if (this.done) return { ok: false, msg: 'The session has ended.' };
     if (this.t < T.busyUntil) return { ok: false, msg: 'You are still busy (' + T.doing + ').' };
     if (this.t < s.until.away) return { ok: false, msg: s.name + ' is out of the room.' };
+    this.attend(s);
     const ph = s.phase, prob = problemLevel(s), hot = ph === 'accel' || ph === 'peak';
     const esc = ph === 'agitation' || hot;
     const offtask = !esc && s.fr[OFF] > 0.35;
@@ -904,6 +928,7 @@
 
   Sim.prototype.applyTo = function (s, def) {
     const v = def.levers || {}, g = k => v[k] || 0, t = this.t, ph = s.phase, nm = s.name;
+    this.attend(s);
     const esc = ph === 'agitation' || ph === 'accel' || ph === 'peak';
     const offtask = !esc && s.fr[OFF] > 0.35, req = s.requesting > 0;
     const notes = [], taught = [], dur = def.duration || 0, tone = g('tone');
@@ -1386,13 +1411,14 @@
     }
     s.phase = ph;
     const ex = excused(this, s);
+    this.fadeSeen(s);
     s.behavior = s.inCalm ? 'in the calm space' : t < s.until.brk ? 'on a short break' : t < s.until.item ? 'busy with a preferred item'
       : s.requesting ? (s.reqFn === s.fn ? B.req : s.def.req2) : ph === 'peak' ? B.peak : ph === 'accel' ? B.acc : ph === 'agitation' ? B.agi
       : (ph === 'deesc' || ph === 'recovery') ? B.rec : f[OFF] > 0.4 ? B.off : ph === 'trigger' ? 'restless, glancing around' : B.on;
 
     // Replacement behavior: the student asks for what they need instead of acting out.
     if (s.requesting) {
-      if (t >= s.requesting) { s.requesting = 0; s.alt = clamp(s.alt - 0.03 * this.learnSpeed, 0, 1); this.stats.missed++; s.reqMissed++; s.reqAfter = t + Math.min(1800, 240 * s.reqMissed);   // a student who is not answered asks less and less
+      if (t >= s.requesting) { s.requesting = 0; s.alt = clamp(s.alt - 0.03 * this.learnSpeed, 0, 1); this.stats.missed++; s.reqMissed++; s.reqAfter = t + Math.min(1800, 240 * s.reqMissed); s.unheard = true;   // a student who is not answered asks less and less
         this.note('obs', s.id, s.name + '\'s request went unanswered.', 'warn', 'Requests that get no response fade, and the old behavior comes back.'); }
     } else if (!ex && !s.commOut && t >= s.reqAfter && s.need > 0.42 && (ph === 'calm' || ph === 'trigger' || ph === 'agitation') && this.rand() < 0.02 * s.alt) {
       s.requesting = t + 20 + Math.round(10 * s.def.comm.verbal); s.reqFn = s.lead;   // quieter ways of asking are easier to miss
@@ -1420,7 +1446,7 @@
         s.h = clamp(s.h + 0.014 * (0.4 + 1.2 * s[mk]) * wA * this.learnRate(s, 'actout', 1, 'social'), 0.05, 1);
         s[mk] = clamp(s[mk] - 0.35, 0, 1);
         s.why.actout = 'Classmates laughed and watched.';
-        fans.forEach(o => { convert(this, o, ENG, OFF, 0.12); this.learn(o, 'copy', 0.03, 'Joined in laughing at ' + s.name + '.', 'social'); });
+        fans.forEach(o => { o.laughAt = s.id; o.laughT = t; convert(this, o, ENG, OFF, 0.12); this.learn(o, 'copy', 0.03, 'Joined in laughing at ' + s.name + '.', 'social'); });
         this.vicarious(s, 'copy', 0.02, 'Saw classmates laugh at ' + s.name + '.', 1.4);
         this.note('obs', s.id, fans.map(o => o.name).join(' and ') + (fans.length > 1 ? ' laugh' : ' laughs') + ' at ' + s.name + '.', 'warn',
           'Peer attention is a reinforcer you do not hand out. Ignoring ' + s.name + ' yourself will not work while classmates supply it. Use a group contingency, praise the classmates who keep working, or change the seating.');
@@ -1507,6 +1533,7 @@
         this.stats.friction++;
         this.trigger(v, r.text, 0.24, false, 'These two set each other off when they sit together. Changing the seating removes the antecedent.');
         v.pulse += 0.1;
+        this.attend(a); a.botherAt = v.id; a.botherT = t; v.annoyedBy = a.id;
       }
     }
     // A communication system only works if the student can reach it.

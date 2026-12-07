@@ -197,6 +197,12 @@ Strength moves through three routes:
   laughing). A student in the calm space still sees some of it; a student at the office
   sees none. Classmates who join in laughing at disruptive behavior become likelier to
   copy it, and watching a classmate calm down unaided teaches a little self-calming.
+- **Everything observed is acted out.** Behaviors are shown in the animation, not only
+  in the log, and stay until the teacher responds to the student or the model lets them
+  die down: classmates laughing (pointing, "ha ha"), a student bothering a classmate
+  (reaching across, the classmate bristling), an unanswered request (crossed-out speech
+  bubble), a fresh antecedent (warning sign), an unaddressed rough morning (rain cloud),
+  and a paraeducator who has sat with one student too long (clock).
 - **Mood that leaves a trace.** The moment-to-moment pull between neighbours also adds
   up: being swept up by a disruptive neighbour makes copying likelier, staying on task
   beside one builds persistence, and so does working among classmates who are working.

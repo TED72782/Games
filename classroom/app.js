@@ -229,6 +229,10 @@
     let px = 44, py = 300;
     if (P.id != null) { const r = tileRect(P.id); px = r.x - 24; py = r.y + r.size * 0.45; }
     drawAdult(c, px, py, '#5f7f95', 'P', false, now);
+    if (P.id != null && P.warned) {                     // has sat with one student for a long stretch
+      c.lineWidth = 2.5; c.strokeStyle = colors['--outline']; c.fillStyle = colors['--surface']; dot(c, px - 2, py - 44, 10); c.fill(); c.stroke();
+      const a2 = reduceMotion ? 0 : now / 900; c.beginPath(); c.moveTo(px - 2, py - 44); c.lineTo(px - 2, py - 51); c.moveTo(px - 2, py - 44); c.lineTo(px - 2 + Math.cos(a2) * 5, py - 44 + Math.sin(a2) * 5); c.stroke();
+    }
 
     const T = sim.teacher, gx = SX + T.x * DX, gy = SY + T.y * DY;
     if (tvis.x == null || reduceMotion) { tvis.x = gx; tvis.y = gy; }
@@ -318,6 +322,9 @@
     if (ph === 'deesc') return 'deesc';
     if (ph === 'recovery') return 'recov';
     if (s.requesting) return 'ask';
+    if (s.laughAt >= 0) return 'laugh';
+    if (s.botherAt >= 0) return 'bother';
+    if (s.unheard) return 'unheard';
     if (sim.t < s.helpingUntil) return 'helping';
     if (s.has.avoid && s.gap > 0.45 && s.fr[S.OFF] > 0.4) return 'giveup';
     if (s.waiting) return 'waiting';
@@ -329,6 +336,8 @@
     if (s.fr[S.OFF] > 0.4) return 'off';
     return s.fr[S.ENG] > 0.42 ? 'work' : 'attend';
   }
+  // Which way a classmate is from this student: 1 right, -1 left.
+  function dirTo(s, id) { const a = seatPx(s.id), b = seatPx(id); return b.x === a.x ? (b.y < a.y ? -1 : 1) : b.x > a.x ? 1 : -1; }
   const PLAY_POSE = { climb: 'climb', swings: 'swing', ball: 'ballplay', sand: 'dig', quiet: 'read' };
   const swingOff = (s, t) => Math.sin(t / 520 + s.id * 1.7) * 14;
   function limb(c, x1, y1, x2, y2, color) {
@@ -402,6 +411,12 @@
       case 'breathe': eyes = 'closed'; mouth = 'o'; hl = [-6, 14]; hr = [6, 17]; oy = sn(t / 600) * 2; break;
       case 'helping': lx = 5 * s.helpingDir; rot = 0.1 * s.helpingDir; mouth = 'talk'; if (s.helpingDir > 0) hr = [34, 10]; else hl = [-34, 10]; break;
       case 'waiting': lx = 4 * tdir; ly = -2; mouth = 'flat'; hr = [19, -8 + sn(t / 300) * 2]; break;
+      // seen behaviors that stay until the teacher responds or they die down
+      case 'laugh': { const d = dirTo(s, s.laughAt), b = Math.abs(sn(t / 110)); lx = 5 * d; rot = 0.1 * d + sn(t / 110) * 0.05; oy = -b * 4; eyes = 'happy'; mouth = 'open';
+        if (d > 0) { hr = [36, 2 + b * 3]; hl = [-6, 16]; } else { hl = [-36, 2 + b * 3]; hr = [6, 16]; } break; }
+      case 'bother': { const d = dirTo(s, s.botherAt), k = sn(t / 160); lx = 5 * d; rot = 0.16 * d; ox = 5 * d; brows = true; mouth = 'smile';
+        if (d > 0) hr = [42 + k * 5, 14 + k * 3]; else hl = [-42 - k * 5, 14 + k * 3]; break; }
+      case 'unheard': headDy = 7; ly = 4; eyes = 'half'; mouth = 'frown'; hr = [15, 19]; held = 'card'; rot = 0.05; break;
       // lunch and recess
       case 'eat': { const u = (t / 1500 + s.id * 0.37) % 1, up = u < 0.35 ? Math.sin(u / 0.35 * Math.PI) : 0;
         hr = [10 - 6 * up, 24 - 22 * up]; held = up > 0.15 ? 'bite' : null; mouth = up > 0.7 ? 'open' : u > 0.35 && u < 0.8 ? 'chew' : 'smile'; ly = 2 - 2 * up; eyes = u > 0.4 && u < 0.5 ? 'closed' : 'dot'; break; }
@@ -540,8 +555,40 @@
       c.globalAlpha = 1;
     } else if (pose === 'calmspace') {
       c.strokeStyle = colors['--s-rec']; c.lineWidth = 3; c.globalAlpha = 0.45; dot(c, cx, cy + 4, 44 + sn(t / 900) * 7); c.stroke(); c.globalAlpha = 1;
+    } else if (pose === 'laugh') {
+      const d = dirTo(s, s.laughAt); c.fillStyle = colors['--s-agi'];
+      for (let i = 0; i < 3; i++) { const p = (t / 1100 + i / 3) % 1; c.globalAlpha = Math.sin(p * Math.PI); c.font = '700 ' + Math.round((13 + p * 5) * Math.min(TS, 1.4)) + 'px "Bricolage Grotesque", sans-serif';
+        c.lineWidth = 4; c.strokeStyle = colors['--surface']; c.strokeText('ha', hx + d * (22 + i * 13), hy + 16 - p * 22 - i * 5); c.fillText('ha', hx + d * (22 + i * 13), hy + 16 - p * 22 - i * 5); }
+      c.globalAlpha = 1;
+    } else if (pose === 'unheard') {
+      c.save(); c.globalAlpha = 0.75; c.setLineDash([5, 4]); bubble(c, hx + 12, hy - 12, 38, 24, hx + 20); c.setLineDash([]); c.fillStyle = colors['--muted'];
+      for (let i = 0; i < 3; i++) { dot(c, hx + 22 + i * 9, hy, 2.4); c.fill(); }
+      c.strokeStyle = colors['--warn']; c.lineWidth = 3; c.beginPath(); c.moveTo(hx + 15, hy + 9); c.lineTo(hx + 47, hy - 9); c.stroke(); c.restore();
     } else if (pose === 'work' && (t / 1000 + s.id * 0.9) % 5 < 0.6) {
       star(c, hx + 24, hy + 18, 6, '#f4c430');
+    }
+    // Marks beside the head: being bothered by a classmate, something has just set the
+    // student off, or a rough (or good) start to the day that has not been dealt with.
+    const settled = s.phase === 'calm' || s.phase === 'trigger' || s.phase === 'agitation';
+    const mx = cx + ox - 44, my = cy + oy - 34;
+    if (s.annoyedBy >= 0 && settled) {
+      const d = dirTo(s, s.annoyedBy), ax = cx + ox + d * 44, k = sn(t / 70) * 1.5;
+      c.strokeStyle = colors['--s-act']; c.lineWidth = 3.5; c.lineCap = 'round';
+      const ay = my + 30; c.beginPath(); c.moveTo(ax - 7 + k, ay - 7); c.lineTo(ax - 2, ay - 2); c.lineTo(ax - 7 - k, ay + 3); c.moveTo(ax + 7 - k, ay - 7); c.lineTo(ax + 2, ay - 2); c.lineTo(ax + 7 + k, ay + 3); c.stroke();
+    }
+    if (settled && s.pulse > 0.1 && !s.inCalm) {
+      const b = Math.abs(sn(t / 170)) * 3;
+      c.lineWidth = 2.5; c.strokeStyle = ol; c.fillStyle = '#f4c430'; c.beginPath(); c.moveTo(mx, my - 13 - b); c.lineTo(mx + 12, my + 8 - b); c.lineTo(mx - 12, my + 8 - b); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#1b1410'; c.font = '700 13px "Bricolage Grotesque", sans-serif'; c.fillText('!', mx, my + 1 - b);
+    } else if (s.setting && !s.setting.good && !s.settingMet && s.base > 0 && settled) {
+      c.lineWidth = 2.5; c.strokeStyle = ol; c.fillStyle = '#9aa7b8';
+      c.beginPath(); c.arc(mx - 7, my, 7, Math.PI * 0.5, Math.PI * 1.5); c.arc(mx, my - 5, 8, Math.PI, Math.PI * 2); c.arc(mx + 8, my, 7, Math.PI * 1.5, Math.PI * 0.5); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#4aa8ff'; c.lineWidth = 2.2;
+      for (let i = 0; i < 3; i++) { const p = (t / 700 + i / 3) % 1; c.globalAlpha = 1 - p; c.beginPath(); c.moveTo(mx - 7 + i * 7, my + 9 + p * 9); c.lineTo(mx - 9 + i * 7, my + 14 + p * 9); c.stroke(); }
+      c.globalAlpha = 1;
+    } else if (s.setting && s.setting.good && sim.t < 900 && settled) {
+      c.lineWidth = 2.5; c.strokeStyle = '#f4a62a'; c.fillStyle = '#f4c430'; dot(c, mx, my, 7); c.fill(); c.stroke();
+      for (let i = 0; i < 8; i++) { const a2 = i * Math.PI / 4 + t / 2500; c.beginPath(); c.moveTo(mx + Math.cos(a2) * 10, my + Math.sin(a2) * 10); c.lineTo(mx + Math.cos(a2) * 14, my + Math.sin(a2) * 14); c.stroke(); }
     }
   }
 
@@ -585,7 +632,8 @@
     if (!inRoom && (away || s.inCalm)) c.globalAlpha = 0.5;
     c.fillText(s.name, seat.x, seat.y + TILE / 2 + 31 + lo);
     c.fillStyle = col['--muted']; c.font = fs(12) + 'px "Atkinson Hyperlegible", sans-serif';
-    c.fillText(away ? 'at the office' : s.inCalm ? (inRoom ? 'in calm space' : 'at the quiet spot') : (s.phase === 'calm' && !sim.activity().inst ? (TS > 1.2 && !inRoom ? '' : sim.actKey === 'lunch' ? 'At lunch' : sim.actKey === 'recess' ? 'At recess' : 'Calm') : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? (TS > 1.2 ? '' : ', off-task') : '')), seat.x, seat.y + TILE / 2 + 31 + lo + fs(16)); c.globalAlpha = 1;
+    const seen = (s.phase === 'calm' || s.phase === 'trigger') && !s.requesting ? (s.laughAt >= 0 ? 'Laughing' : s.botherAt >= 0 ? 'Bothering ' + sim.students[s.botherAt].name : s.unheard ? 'Not answered' : '') : '';
+    c.fillText(away ? 'at the office' : s.inCalm ? (inRoom ? 'in calm space' : 'at the quiet spot') : seen ? seen : (s.phase === 'calm' && !sim.activity().inst ? (TS > 1.2 && !inRoom ? '' : sim.actKey === 'lunch' ? 'At lunch' : sim.actKey === 'recess' ? 'At recess' : 'Calm') : ph[0] + (s.phase === 'calm' && s.fr[S.OFF] > 0.4 ? (TS > 1.2 ? '' : ', off-task') : '')), seat.x, seat.y + TILE / 2 + 31 + lo + fs(16)); c.globalAlpha = 1;
   }
 
   // Drag a student to the calm space, or back out of it.
